@@ -1,35 +1,37 @@
 # Agent Pointer
 
-Playwright MCP, Selkies, Puppeteer, Selenium 등 **브라우저 AI 에이전트가 조작하는 화면에 마우스 포인터·클릭 파동·읽기 영역 하이라이트를 실시간으로 가시화**해 주는 경량 오버레이입니다.
+**English** | [한국어](README.ko.md)
 
-하나의 코어(`src/pointer-core.js`)로 두 가지 배포 형태를 모두 지원합니다.
-- **Chrome Extension (`extension/`)**: 모든 Chromium 기반 자동화 도구 호환 + 도메인 이동 시에도 좌표 유지(`chrome.storage.session`) + 팝업 ON/OFF·색상 설정
-- **Playwright `--init-script` (`dist/init-script.js`)**: `@playwright/mcp`에 파일 1개·옵션 1줄로 즉시 적용
+A lightweight visual overlay that renders a **mouse pointer, click ripples, focus indicator, and reading-area spotlight** while browser AI agents (Playwright MCP, Selkies, Puppeteer, Selenium, Chrome DevTools MCP) operate a live browser.
 
----
-
-## 주요 기능
-
-- **자동 마우스 추적**: Playwright/CDP가 발생시키는 `mousemove`·`mousedown`·`click` 이벤트를 감지해 별도 코드 없이도 부드럽게 포인터가 이동합니다.
-- **클릭 파동(Ripple) & 눌림 효과**: 클릭 좌표에서 원형 파동이 퍼지고 상태 라벨(`클릭`, `우클릭`)이 표시됩니다.
-- **입력 포커스 추적**: `input`, `textarea`, `contenteditable` 포커스 시 해당 입력창으로 포인터가 이동하고 `입력 중` 라벨을 표시합니다.
-- **읽기 영역 스포트라이트 API**: `window.__agentPointer.read(selector, '읽는 중')` 호출 시 해당 영역에 강조 테두리와 라벨을 띄우고 포인터를 이동합니다.
-- **Shadow DOM 격리**: 페이지 CSS와 충돌하지 않으며, 페이지 이동 시 직전 포인터 좌표를 복원합니다.
+Built from a single zero-dependency core (`src/pointer-core.js`) with two ready-to-use targets:
+- **Chrome Extension (`extension/`)** — Works across all Chromium-based automation tools, persists pointer coordinates across different origins (`chrome.storage.session`), and includes a popup UI for ON/OFF and styling.
+- **Playwright `--init-script` (`dist/init-script.js`)** — Single-file drop-in for `@playwright/mcp --init-script=...` or `context.addInitScript()`.
 
 ---
 
-## 사용 방법
+## Features
 
-### 방법 1. Chrome Extension (범용 · 추천)
+- **Zero-Prompt Automatic Tracking**: Listens to `mousemove`, `mousedown`, `mouseup`, and `click` events dispatched by Playwright/CDP so the virtual pointer moves smoothly without any changes to your agent.
+- **Click Ripple & Press State**: Animated ripple rings expand from the exact click coordinate with action badges (`클릭` / `우클릭`).
+- **Input Focus Tracking**: Automatically glides to focused `input`, `textarea`, `select`, or `contenteditable` elements.
+- **Reading-Area Spotlight API**: Call `window.__agentPointer?.read(selector, 'Reading...')` to highlight the section the agent is currently inspecting.
+- **Shadow DOM Isolation**: Mounted in an open ShadowRoot so page styles never break the overlay and overlay styles never leak into the page.
 
-Playwright, Selkies, Puppeteer, Chrome DevTools MCP 등 어떤 브라우저 환경에서도 동작합니다.
+---
 
-#### A. 크롬 UI에서 직접 로드 (Selkies / 로컬 크롬)
-1. 크롬 주소창에 `chrome://extensions` 입력
-2. 우측 상단 **개발자 모드(Developer mode)** 활성화
-3. **압축해제된 확장 프로그램을 로드합니다(Load unpacked)** 클릭 → 이 리포지토리의 `extension/` 폴더 선택
+## Quick Start
 
-#### B. Chromium 실행 인자로 자동 로드 (Docker / Selkies)
+### Option 1. Chrome Extension (Universal · Recommended)
+
+Works with Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP, or any Chromium browser.
+
+#### A. Load manually in Chrome (Selkies / Local)
+1. Open `chrome://extensions`
+2. Enable **Developer mode** (top right)
+3. Click **Load unpacked** and select this repository's `extension/` directory
+
+#### B. Auto-load via Chromium CLI flags (Docker / Selkies)
 ```bash
 chromium \
   --disable-extensions-except=/path/to/agent-pointer/extension \
@@ -38,9 +40,9 @@ chromium \
 
 ---
 
-### 방법 2. `@playwright/mcp` `--init-script` (가장 간단)
+### Option 2. `@playwright/mcp` `--init-script` (Simplest)
 
-`@playwright/mcp` 실행 인자에 `dist/init-script.js` 한 줄만 추가하면 됩니다.
+Pass `dist/init-script.js` directly to `@playwright/mcp`:
 
 ```json
 {
@@ -56,7 +58,7 @@ chromium \
 }
 ```
 
-#### Docker Compose 예시
+#### Docker Compose example
 ```yaml
 services:
   playwright-mcp:
@@ -69,7 +71,7 @@ services:
 
 ---
 
-### 방법 3. Playwright 코드에서 직접 주입
+### Option 3. Playwright Code
 
 ```js
 import { chromium } from 'playwright';
@@ -81,64 +83,79 @@ await context.addInitScript({ path: './dist/init-script.js' });
 
 ---
 
-## 에이전트용 API (`window.__agentPointer`)
+## Optional: Agent System Prompt
 
-Chrome Extension과 `--init-script` **양쪽 모두 동일한 API**를 제공합니다. 클릭·호버·입력은 자동 추적되며, 에이전트가 "현재 읽고 있는 영역"까지 보여주고 싶을 때만 아래 메서드를 호출하면 됩니다.
+`agent-pointer` works out of the box for clicks, hovers, and typing without changing your agent's prompt.
+However, adding the short snippet below to your system prompt (`AGENTS.md`, `CLAUDE.md`, or global rules) makes actions much easier for a human observer to follow—and enables reading-area highlights.
 
-```js
-// 특정 영역을 읽고 있음을 표시 (하이라이트 박스 + 포인터 이동 + 라벨)
-window.__agentPointer.read('main article', '본문 읽는 중', {
-  duration: 3200, // ms (0이면 clear() 전까지 유지)
-  scroll: false,  // true면 해당 요소로 부드럽게 스크롤
-});
-
-// 요소 강조 (기본 라벨 없음)
-window.__agentPointer.highlight('#price-summary', '가격 확인');
-
-// 임의 좌표로 포인터 이동 / 클릭 이펙트
-window.__agentPointer.moveTo(420, 300, '탐색 중');
-window.__agentPointer.click(420, 300, '클릭');
-
-// 스포트라이트 제거
-window.__agentPointer.clear();
-
-// 표시 ON/OFF 및 색상 변경
-window.__agentPointer.setEnabled(false);
-window.__agentPointer.setColor('#10b981');
+```markdown
+## Visual Pointer Feedback (agent-pointer)
+- Before clicking an element on a visible browser stream, scroll it into view (`scrollIntoView({ behavior: 'smooth', block: 'center' })`) and pause briefly (~300–500ms) so the human observer can follow the pointer.
+- When reading or inspecting a specific section (e.g., price summary, article body, table), optionally highlight it via:
+  `window.__agentPointer?.read('<css-selector>', 'Reading...')`
+- Always use optional chaining (`window.__agentPointer?.`) so scripts never fail when the overlay is disabled.
 ```
 
 ---
 
-## 개발 및 빌드
+## JavaScript API (`window.__agentPointer`)
 
-외부 런타임 의존성이 없는 순수 JavaScript 프로젝트입니다.
+Both the **Chrome Extension** and **`--init-script`** expose the exact same `window.__agentPointer` API in the page's main world:
+
+```js
+// Highlight an area the agent is reading (spotlight box + pointer glide + label)
+window.__agentPointer?.read('main article', 'Reading article', {
+  duration: 3200, // ms (0 = keep until clear() is called)
+  scroll: false,  // true = smoothly scroll target into view
+});
+
+// Highlight an element with an optional label
+window.__agentPointer?.highlight('#price-summary', 'Checking price');
+
+// Move pointer or trigger a visual click ripple at viewport coordinates
+window.__agentPointer?.moveTo(420, 300, 'Inspecting');
+window.__agentPointer?.click(420, 300, 'Click');
+
+// Clear the active spotlight box
+window.__agentPointer?.clear();
+
+// Toggle visibility or change accent color at runtime
+window.__agentPointer?.setEnabled(false);
+window.__agentPointer?.setColor('#10b981');
+```
+
+---
+
+## Development & Build
+
+Pure vanilla JavaScript with zero runtime dependencies.
 
 ```bash
-# src/pointer-core.js 수정 후 extension/pointer-core.js 와 dist/init-script.js 갱신
+# Sync src/pointer-core.js -> extension/pointer-core.js & dist/init-script.js
 npm run build
 
-# 빌드 + 전체 JS 문법 검사
+# Build and run syntax checks across all JS files
 npm run check
 ```
 
-## 프로젝트 구조
+## Project Structure
 
 ```text
 agent-pointer/
 ├── src/
-│   └── pointer-core.js      # Shadow DOM 오버레이·애니메이션·이벤트 추적 핵심 로직
-├── extension/               # Chrome Extension (Manifest V3) — 그대로 로드 가능
+│   └── pointer-core.js      # Shadow DOM overlay, animation, and event tracking core
+├── extension/               # Chrome Extension (Manifest V3) — loadable as-is
 │   ├── manifest.json
-│   ├── background.js        # cross-origin 좌표 저장용 session storage 권한 설정
-│   ├── pointer-core.js      # 빌드 시 src/pointer-core.js 에서 복사
-│   ├── content.js           # ISOLATED 월드: 설정 동기화 & 코어 마운트
-│   ├── page-api.js          # MAIN 월드: window.__agentPointer 브리지
+│   ├── background.js        # Enables chrome.storage.session for cross-origin persistence
+│   ├── pointer-core.js      # Copied from src/pointer-core.js during build
+│   ├── content.js           # ISOLATED world: syncs settings & mounts core
+│   ├── page-api.js          # MAIN world: exposes window.__agentPointer bridge
 │   ├── popup.html / .css / .js
 │   └── icons/
 ├── dist/
-│   └── init-script.js       # @playwright/mcp --init-script 용 단일 파일
+│   └── init-script.js       # Single-file bundle for @playwright/mcp --init-script
 └── scripts/
-    └── build.mjs            # 듀얼 타겟 빌드 스크립트
+    └── build.mjs            # Dual-target build script
 ```
 
 ## License
