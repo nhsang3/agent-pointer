@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>Agent Pointer</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-row">
+        <span class="dot" id="headerDot"></span>
+        <h1>Agent Pointer</h1>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="enabled" checked />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="section">
+      <div class="label">포인터 색상</div>
+      <div class="swatches" id="swatches">
+        <button class="swatch" data-color="#6366f1" style="background:#6366f1" title="Indigo"></button>
+        <button class="swatch" data-color="#0ea5e9" style="background:#0ea5e9" title="Sky"></button>
+        <button class="swatch" data-color="#10b981" style="background:#10b981" title="Emerald"></button>
+        <button class="swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+        <button class="swatch" data-color="#f43f5e" style="background:#f43f5e" title="Rose"></button>
+      </div>
+    </section>
+
+    <section class="section options">
+      <label class="option-row">
+        <span>클릭 파동 효과 (Ripple)</span>
+        <input type="checkbox" id="showRipple" checked />
+      </label>
+      <label class="option-row">
+        <span>입력 포커스 추적</span>
+        <input type="checkbox" id="showFocus" checked />
+      </label>
+      <label class="option-row">
+        <span>상태 라벨 표시</span>
+        <input type="checkbox" id="showLabel" checked />
+      </label>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

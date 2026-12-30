@@ -1,0 +1,21 @@
+{
+  "name": "agent-pointer",
+  "version": "0.1.0",
+  "description": "Visual mouse pointer, click ripple, and reading-area spotlight overlay for Playwright MCP, Selkies, and browser AI agents",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs && node --check src/pointer-core.js && node --check dist/init-script.js && node --check extension/content.js && node --check extension/page-api.js && node --check extension/popup.js"
+  },
+  "keywords": [
+    "playwright",
+    "playwright-mcp",
+    "selkies",
+    "chrome-extension",
+    "ai-agent",
+    "browser-automation",
+    "cursor",
+    "pointer"
+  ],
+  "license": "MIT"
+}

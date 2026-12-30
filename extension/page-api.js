@@ -1,0 +1,65 @@
+/**
+ * MAIN-world bridge for Chrome Extension mode.
+ * Exposes the same `window.__agentPointer` API as `dist/init-script.js`.
+ */
+(function () {
+  'use strict';
+
+  if (window.__agentPointer) return;
+
+  const EVENT_NAME = 'agent-pointer';
+  let seq = 0;
+
+  function toSelector(target) {
+    if (!target) return null;
+    if (typeof target === 'string') return target;
+    if (target.nodeType === 1) {
+      const id = `ap-${++seq}-${Date.now()}`;
+      target.setAttribute('data-agent-pointer-target', id);
+      setTimeout(() => {
+        if (target.getAttribute('data-agent-pointer-target') === id) {
+          target.removeAttribute('data-agent-pointer-target');
+        }
+      }, 200);
+      return `[data-agent-pointer-target="${id}"]`;
+    }
+    return null;
+  }
+
+  function emit(detail) {
+    window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail }));
+  }
+
+  window.__agentPointer = {
+    moveTo(x, y, label) {
+      emit({ action: 'moveTo', x, y, label });
+    },
+    click(x, y, label = '클릭') {
+      emit({ action: 'click', x, y, label });
+    },
+    read(target, label = '읽는 중', opts = {}) {
+      const selector = toSelector(target);
+      if (!selector) return false;
+      emit({ action: 'read', selector, label, ...opts });
+      return true;
+    },
+    highlight(target, label = '', opts = {}) {
+      const selector = toSelector(target);
+      if (!selector) return false;
+      emit({ action: 'highlight', selector, label, ...opts });
+      return true;
+    },
+    clear() {
+      emit({ action: 'clear' });
+    },
+    setOptions(options) {
+      emit({ action: 'config', options });
+    },
+    setEnabled(enabled) {
+      emit({ action: 'config', options: { enabled: Boolean(enabled) } });
+    },
+    setColor(color) {
+      emit({ action: 'config', options: { color } });
+    },
+  };
+})();
