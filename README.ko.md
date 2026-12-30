@@ -16,6 +16,7 @@ Playwright MCP, Selkies, Puppeteer, Selenium 등 **브라우저 AI 에이전트�
 - **클릭 파동(Ripple) & 눌림 효과**: 클릭 좌표에서 원형 파동이 퍼지고 상태 라벨(`클릭`, `우클릭`)이 표시됩니다.
 - **입력 포커스 추적**: `input`, `textarea`, `select`, `contenteditable` 포커스 시 해당 입력창으로 포인터가 이동하고 `입력 중` 라벨을 표시합니다.
 - **읽기 영역 스포트라이트 API**: `window.__agentPointer?.read(selector, '읽는 중')` 호출 시 해당 영역에 강조 테두리와 라벨을 띄우고 포인터를 이동합니다.
+- **생각·작업 상태 말풍선 (Thinking / Status)**: `window.__agentPointer?.think('가격 비교 중...')` 또는 `status('장바구니 확인 중')`을 호출하면 에이전트가 조작 없이 사고하는 동안에도 포인터 옆에 애니메이션과 함께 상태 텍스트가 유지됩니다(페이지 이동 시 복원 및 화면 경계 자동 반전 지원).
 - **Shadow DOM 격리**: 페이지 CSS와 충돌하지 않으며, 페이지 이동 시 직전 포인터 좌표를 복원합니다.
 
 ---
@@ -93,6 +94,8 @@ await context.addInitScript({ path: './dist/init-script.js' });
 - 브라우저 화면에서 요소를 클릭하기 전에는 대상 요소를 화면 중앙으로 부드럽게 스크롤(`scrollIntoView({ behavior: 'smooth', block: 'center' })`)하고 약 0.3~0.5초 대기한 뒤 클릭해 사람이 포인터 이동을 인지할 수 있게 한다.
 - 본문·가격표·요약 영역 등 특정 구역을 읽거나 확인할 때는 필요 시 아래 호출로 읽는 위치를 표시한다:
   `window.__agentPointer?.read('<css-selector>', '읽는 중')`
+- 현재 진행 중인 작업이나 다음 행동을 고민하는 동안에는 포인터 옆에 상태를 표시한다:
+  `window.__agentPointer?.think('가격 비교 중...')` 또는 `window.__agentPointer?.status('배송 옵션 확인 중')` (작업 완료 시 `window.__agentPointer?.clearStatus()`로 해제)
 - 오버레이가 꺼져 있어도 오류가 나지 않도록 항상 옵셔널 체이닝(`window.__agentPointer?.`)을 사용한다.
 ```
 
@@ -115,6 +118,12 @@ window.__agentPointer?.highlight('#price-summary', '가격 확인');
 // 임의 좌표로 포인터 이동 / 클릭 이펙트
 window.__agentPointer?.moveTo(420, 300, '탐색 중');
 window.__agentPointer?.click(420, 300, '클릭');
+
+// 포인터 옆에 지속되는 생각·작업 상태 말풍선 표시 (페이지 이동 시에도 유지)
+window.__agentPointer?.think('가격 비교 중...');       // 점 애니메이션과 함께 생각 중 표시
+window.__agentPointer?.status('배송 옵션 확인 중');    // 진행 중 상태 표시
+window.__agentPointer?.think('분석 중...', { duration: 10000 }); // 10초 후 자동 해제
+window.__agentPointer?.clearStatus();                  // 상태 말풍선 해제
 
 // 스포트라이트 제거
 window.__agentPointer?.clear();

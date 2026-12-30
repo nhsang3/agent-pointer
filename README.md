@@ -16,6 +16,7 @@ Built from a single zero-dependency core (`src/pointer-core.js`) with two ready-
 - **Click Ripple & Press State**: Animated ripple rings expand from the exact click coordinate with action badges (`클릭` / `우클릭`).
 - **Input Focus Tracking**: Automatically glides to focused `input`, `textarea`, `select`, or `contenteditable` elements.
 - **Reading-Area Spotlight API**: Call `window.__agentPointer?.read(selector, 'Reading...')` to highlight the section the agent is currently inspecting.
+- **Persistent Thinking / Status Bubble**: Call `window.__agentPointer?.think('Comparing prices...')` or `status('Checking cart')` to keep an animated thought/task pill next to the pointer even while the agent is reasoning between actions (persists across navigations and auto-flips near viewport edges).
 - **Shadow DOM Isolation**: Mounted in an open ShadowRoot so page styles never break the overlay and overlay styles never leak into the page.
 
 ---
@@ -93,6 +94,8 @@ However, adding the short snippet below to your system prompt (`AGENTS.md`, `CLA
 - Before clicking an element on a visible browser stream, scroll it into view (`scrollIntoView({ behavior: 'smooth', block: 'center' })`) and pause briefly (~300–500ms) so the human observer can follow the pointer.
 - When reading or inspecting a specific section (e.g., price summary, article body, table), optionally highlight it via:
   `window.__agentPointer?.read('<css-selector>', 'Reading...')`
+- Show what you are currently doing or thinking about next (especially before pausing to reason) via:
+  `window.__agentPointer?.think('Comparing prices...')` or `window.__agentPointer?.status('Checking delivery options')`, and clear when done with `window.__agentPointer?.clearStatus()`.
 - Always use optional chaining (`window.__agentPointer?.`) so scripts never fail when the overlay is disabled.
 ```
 
@@ -115,6 +118,12 @@ window.__agentPointer?.highlight('#price-summary', 'Checking price');
 // Move pointer or trigger a visual click ripple at viewport coordinates
 window.__agentPointer?.moveTo(420, 300, 'Inspecting');
 window.__agentPointer?.click(420, 300, 'Click');
+
+// Show a persistent thinking/status pill next to the pointer (survives page navigation)
+window.__agentPointer?.think('Comparing prices...');        // animated thinking dots
+window.__agentPointer?.status('Checking shipping options'); // pulsing status dot
+window.__agentPointer?.think('Analyzing...', { duration: 10000 }); // auto-clear after 10s
+window.__agentPointer?.clearStatus();                       // hide persistent status
 
 // Clear the active spotlight box
 window.__agentPointer?.clear();

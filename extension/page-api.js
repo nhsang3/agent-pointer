@@ -52,6 +52,15 @@
     clear() {
       emit({ action: 'clear' });
     },
+    think(text, opts = {}) {
+      emit({ action: 'think', text, ...opts });
+    },
+    status(text, opts = {}) {
+      emit({ action: 'status', text, ...opts });
+    },
+    clearStatus() {
+      emit({ action: 'clearStatus' });
+    },
     setOptions(options) {
       emit({ action: 'config', options });
     },

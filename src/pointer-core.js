@@ -9,6 +9,8 @@
   const HOST_ID = '__agent-pointer-host__';
   const EVENT_NAME = 'agent-pointer';
   const STORAGE_KEY = '__agent_pointer_pos__';
+  const STATUS_STORAGE_KEY = '__agent_pointer_status__';
+  const MAX_RESTORE_STATUS_AGE_MS = 120000; // 2 min max staleness across navigations
 
   const DEFAULT_OPTIONS = {
     enabled: true,
@@ -70,6 +72,26 @@
           sessionStorage.setItem(STORAGE_KEY, JSON.stringify(pos));
         } catch (_) {}
       },
+      async getStatus() {
+        try {
+          const raw = sessionStorage.getItem(STATUS_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.text === 'string') {
+            return parsed;
+          }
+        } catch (_) {}
+        return null;
+      },
+      saveStatus(status) {
+        try {
+          if (!status) {
+            sessionStorage.removeItem(STATUS_STORAGE_KEY);
+          } else {
+            sessionStorage.setItem(STATUS_STORAGE_KEY, JSON.stringify(status));
+          }
+        } catch (_) {}
+      },
     };
   }
 
@@ -94,9 +116,11 @@
       lastMoveTs: 0,
       lastSaveTs: 0,
       labelTimer: null,
+      statusTimer: null,
       spotlightTimer: null,
       idleTimer: null,
       spotlightTarget: null,
+      persistentStatus: null, // { text, mode: 'think' | 'status' }
     };
 
     const storage = storageAdapter || createDefaultStorage();
@@ -106,6 +130,7 @@
     let pointerEl = null;
     let svgPathEl = null;
     let badgeEl = null;
+    let badgeTextEl = null;
     let spotlightEl = null;
     let spotlightTagEl = null;
     let rippleLayerEl = null;
@@ -182,24 +207,112 @@
           position: absolute;
           left: 22px;
           top: 20px;
-          padding: 3px 8px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          max-width: 240px;
+          padding: 4px 9px;
           border-radius: 999px;
-          background: rgba(15, 23, 42, 0.88);
+          background: rgba(15, 23, 42, 0.9);
           color: #f8fafc;
-          font-size: 11px;
+          font-size: 11.5px;
           font-weight: 600;
           line-height: 1.3;
           white-space: nowrap;
           border: 1px solid rgba(255, 255, 255, 0.16);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
           opacity: 0;
           transform: translateY(3px);
-          transition: opacity 150ms ease, transform 150ms ease;
+          transition: opacity 150ms ease, transform 150ms ease, border-color 150ms ease;
+        }
+
+        .ap-badge.ap-flip-x {
+          left: auto;
+          right: 6px;
+        }
+
+        .ap-badge.ap-flip-y {
+          top: auto;
+          bottom: 6px;
         }
 
         .ap-badge.ap-show {
           opacity: 1;
           transform: translateY(0);
+        }
+
+        .ap-badge.ap-thinking,
+        .ap-badge.ap-working {
+          border-color: var(--ap-accent-ring);
+        }
+
+        .ap-badge-text {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .ap-badge-dots {
+          display: none;
+          align-items: center;
+          gap: 3px;
+          flex-shrink: 0;
+        }
+
+        .ap-badge.ap-thinking .ap-badge-dots {
+          display: inline-flex;
+        }
+
+        .ap-badge-dots span {
+          width: 4px;
+          height: 4px;
+          border-radius: 50%;
+          background: var(--ap-accent);
+          animation: ap-dot-bounce 1.2s infinite ease-in-out;
+        }
+
+        .ap-badge-dots span:nth-child(2) {
+          animation-delay: 0.18s;
+        }
+
+        .ap-badge-dots span:nth-child(3) {
+          animation-delay: 0.36s;
+        }
+
+        .ap-badge-pulse {
+          display: none;
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: var(--ap-accent);
+          flex-shrink: 0;
+          animation: ap-status-pulse 1.5s infinite ease-in-out;
+        }
+
+        .ap-badge.ap-working .ap-badge-pulse {
+          display: inline-block;
+        }
+
+        @keyframes ap-dot-bounce {
+          0%, 80%, 100% {
+            transform: translateY(0);
+            opacity: 0.4;
+          }
+          40% {
+            transform: translateY(-2.5px);
+            opacity: 1;
+          }
+        }
+
+        @keyframes ap-status-pulse {
+          0%, 100% {
+            transform: scale(0.85);
+            opacity: 0.55;
+          }
+          50% {
+            transform: scale(1.15);
+            opacity: 1;
+          }
         }
 
         .ap-ripple {
@@ -326,11 +439,16 @@
           <path class="ap-cursor-path" d="M4.5 3.5L22.5 11.2L14.6 13.9L11.9 21.8L4.5 3.5Z"
             fill="${state.color}" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
         </svg>
-        <div class="ap-badge"></div>
+        <div class="ap-badge">
+          <span class="ap-badge-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="ap-badge-pulse" aria-hidden="true"></span>
+          <span class="ap-badge-text"></span>
+        </div>
       `;
 
       svgPathEl = pointerEl.querySelector('.ap-cursor-path');
       badgeEl = pointerEl.querySelector('.ap-badge');
+      badgeTextEl = pointerEl.querySelector('.ap-badge-text');
 
       root.appendChild(spotlightEl);
       root.appendChild(rippleLayerEl);
@@ -341,12 +459,26 @@
       container.appendChild(host);
       mounted = true;
 
-      // Restore previous position if available
+      // Restore previous position and active status if available
       Promise.resolve(storage.getPosition()).then((pos) => {
         if (pos && !state.visible) {
           movePointer(pos.x, pos.y, { instant: true, save: false });
         }
       }).catch(() => {});
+
+      if (typeof storage.getStatus === 'function') {
+        Promise.resolve(storage.getStatus()).then((saved) => {
+          if (!saved || !saved.text || state.persistentStatus) return;
+          const age = Date.now() - (saved.savedAt || 0);
+          if (saved.duration > 0) {
+            const remaining = saved.duration - age;
+            if (remaining <= 0) return;
+            setStatus(saved.text, saved.mode || 'status', { duration: remaining, persist: false });
+          } else if (age < MAX_RESTORE_STATUS_AGE_MS) {
+            setStatus(saved.text, saved.mode || 'status', { duration: 0, persist: false });
+          }
+        }).catch(() => {});
+      }
 
       return true;
     }
@@ -360,15 +492,98 @@
       return mountDOM();
     }
 
+    function updateBadgePlacement(x, y) {
+      if (!badgeEl) return;
+      badgeEl.classList.toggle('ap-flip-x', x > window.innerWidth - 260);
+      badgeEl.classList.toggle('ap-flip-y', y > window.innerHeight - 64);
+    }
+
+    function renderBadge(text, mode = 'action') {
+      if (!badgeEl || !badgeTextEl) return;
+      badgeEl.classList.remove('ap-thinking', 'ap-working');
+      if (mode === 'think') {
+        badgeEl.classList.add('ap-thinking');
+      } else if (mode === 'status') {
+        badgeEl.classList.add('ap-working');
+      }
+      badgeTextEl.textContent = text;
+      updateBadgePlacement(state.x, state.y);
+      badgeEl.classList.add('ap-show');
+    }
+
     function showBadge(text, durationMs = 1600) {
       if (!ensureMounted() || !state.enabled || !state.showLabel || !text) return;
-      badgeEl.textContent = text;
-      badgeEl.classList.add('ap-show');
+      renderBadge(text, 'action');
       if (state.labelTimer) clearTimeout(state.labelTimer);
       if (durationMs > 0) {
         state.labelTimer = setTimeout(() => {
-          badgeEl.classList.remove('ap-show');
+          state.labelTimer = null;
+          if (state.persistentStatus && state.enabled && state.showLabel) {
+            renderBadge(state.persistentStatus.text, state.persistentStatus.mode);
+          } else if (badgeEl) {
+            badgeEl.classList.remove('ap-show', 'ap-thinking', 'ap-working');
+          }
         }, durationMs);
+      }
+    }
+
+    function setStatus(text, mode = 'status', opts = {}) {
+      const normalized = typeof text === 'string' ? text.trim() : '';
+      if (!normalized) {
+        clearStatus();
+        return;
+      }
+      if (!ensureMounted()) return;
+
+      const duration = typeof opts.duration === 'number' ? opts.duration : 0;
+      state.persistentStatus = { text: normalized, mode };
+
+      if (state.labelTimer) {
+        clearTimeout(state.labelTimer);
+        state.labelTimer = null;
+      }
+      if (state.statusTimer) {
+        clearTimeout(state.statusTimer);
+        state.statusTimer = null;
+      }
+
+      // Ensure pointer is visible even if no mouse event occurred yet
+      if (state.enabled && !state.visible) {
+        const cx = Math.round(window.innerWidth * 0.5);
+        const cy = Math.round(window.innerHeight * 0.45);
+        movePointer(cx, cy, { instant: true, save: false });
+      }
+
+      if (state.enabled && state.showLabel) {
+        renderBadge(normalized, mode);
+      }
+
+      if (opts.persist !== false && typeof storage.saveStatus === 'function') {
+        try {
+          storage.saveStatus({ text: normalized, mode, duration, savedAt: Date.now() });
+        } catch (_) {}
+      }
+
+      if (duration > 0) {
+        state.statusTimer = setTimeout(() => {
+          clearStatus();
+        }, duration);
+      }
+    }
+
+    function clearStatus() {
+      state.persistentStatus = null;
+      if (state.statusTimer) {
+        clearTimeout(state.statusTimer);
+        state.statusTimer = null;
+      }
+      if (!state.labelTimer && badgeEl) {
+        badgeEl.classList.remove('ap-show', 'ap-thinking', 'ap-working');
+      }
+      if (typeof storage.saveStatus === 'function') {
+        try {
+          storage.saveStatus(null);
+        } catch (_) {}
       }
     }
 
@@ -407,6 +622,7 @@
 
       pointerEl.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
       pointerEl.classList.add('ap-visible');
+      updateBadgePlacement(x, y);
 
       if (opts.label) {
         showBadge(opts.label, opts.labelDuration ?? 1800);
@@ -506,7 +722,11 @@
       }
       if (typeof next.showLabel === 'boolean') {
         state.showLabel = next.showLabel;
-        if (!state.showLabel && badgeEl) badgeEl.classList.remove('ap-show');
+        if (!state.showLabel && badgeEl) {
+          badgeEl.classList.remove('ap-show', 'ap-thinking', 'ap-working');
+        } else if (state.showLabel && state.enabled && state.persistentStatus && !state.labelTimer) {
+          renderBadge(state.persistentStatus.text, state.persistentStatus.mode);
+        }
       }
       if (typeof next.autoHideMs === 'number') {
         state.autoHideMs = next.autoHideMs;
@@ -587,6 +807,21 @@
         case 'clear':
           clearSpotlight();
           break;
+        case 'think':
+          setStatus(detail.text, 'think', {
+            duration: detail.duration ?? 0,
+            persist: detail.persist !== false,
+          });
+          break;
+        case 'status':
+          setStatus(detail.text, 'status', {
+            duration: detail.duration ?? 0,
+            persist: detail.persist !== false,
+          });
+          break;
+        case 'clearStatus':
+          clearStatus();
+          break;
         case 'config':
           setOptions(detail.options || {});
           break;
@@ -628,6 +863,15 @@
       },
       clear() {
         clearSpotlight();
+      },
+      think(text, opts = {}) {
+        setStatus(text, 'think', opts);
+      },
+      status(text, opts = {}) {
+        setStatus(text, 'status', opts);
+      },
+      clearStatus() {
+        clearStatus();
       },
       setOptions,
       setEnabled(enabled) {

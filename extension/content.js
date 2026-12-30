@@ -4,6 +4,7 @@
   if (typeof window.__createAgentPointer !== 'function') return;
 
   const POS_KEY = 'agentPointerLastPos';
+  const STATUS_KEY = 'agentPointerStatus';
   const SETTINGS_KEYS = ['enabled', 'color', 'showRipple', 'showFocus', 'showLabel'];
 
   const extensionStorage = {
@@ -29,6 +30,38 @@
       } catch (_) {}
       try {
         sessionStorage.setItem('__agent_pointer_pos__', JSON.stringify(pos));
+      } catch (_) {}
+    },
+    async getStatus() {
+      try {
+        if (chrome?.storage?.session) {
+          const data = await chrome.storage.session.get(STATUS_KEY);
+          const status = data?.[STATUS_KEY];
+          if (status && typeof status.text === 'string') return status;
+        }
+      } catch (_) {}
+      try {
+        const raw = sessionStorage.getItem('__agent_pointer_status__');
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return null;
+    },
+    saveStatus(status) {
+      try {
+        if (chrome?.storage?.session) {
+          if (!status) {
+            chrome.storage.session.remove(STATUS_KEY).catch(() => {});
+          } else {
+            chrome.storage.session.set({ [STATUS_KEY]: status }).catch(() => {});
+          }
+        }
+      } catch (_) {}
+      try {
+        if (!status) {
+          sessionStorage.removeItem('__agent_pointer_status__');
+        } else {
+          sessionStorage.setItem('__agent_pointer_status__', JSON.stringify(status));
+        }
       } catch (_) {}
     },
   };
