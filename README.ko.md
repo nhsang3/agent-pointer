@@ -4,6 +4,8 @@
 
 Playwright MCP, Selkies, Puppeteer, Selenium 등 **브라우저 AI 에이전트가 조작하는 화면에 마우스 포인터·클릭 파동·읽기 영역 하이라이트를 실시간으로 가시화**해 주는 경량 오버레이입니다.
 
+![Agent Pointer Demo](assets/demo.gif)
+
 외부 의존성이 없는 단일 코어(`src/pointer-core.js`)로 두 가지 배포 형태를 모두 지원합니다.
 - **Chrome Extension (`extension/`)** — 모든 Chromium 기반 자동화 도구 호환 + 도메인 이동 시에도 좌표 유지(`chrome.storage.session`) + 팝업 ON/OFF·색상 설정
 - **Playwright `--init-script` (`dist/init-script.js`)** — `@playwright/mcp`에 파일 1개·옵션 1줄로 즉시 적용
