@@ -20,8 +20,33 @@
     showRipple: true,
     showFocus: true,
     showLabel: true,
-    autoHideMs: 0, // 0 = always visible once moved
+    locale: 'auto', // 'auto' | 'en' | 'ko'
+    autoHideMs: 5000, // 0 = never auto-hide
+    statusTimeoutMs: 30000, // safety-net fallback timeout for think()/status() (0 = no timeout)
   };
+
+  const LABELS = {
+    en: {
+      click: 'Click',
+      rightClick: 'Right click',
+      typing: 'Typing',
+      reading: 'Reading',
+    },
+    ko: {
+      click: '클릭',
+      rightClick: '우클릭',
+      typing: '입력 중',
+      reading: '읽는 중',
+    },
+  };
+
+  function resolveLocale(locale) {
+    if (locale === 'ko' || locale === 'en') return locale;
+    const lang = (typeof navigator !== 'undefined' && navigator.language)
+      ? navigator.language.toLowerCase()
+      : 'en';
+    return lang.startsWith('ko') ? 'ko' : 'en';
+  }
 
   function hexToRgba(hex, alpha) {
     const clean = String(hex || '#6366f1').replace('#', '').trim();
@@ -494,6 +519,25 @@
       return mountDOM();
     }
 
+    function getLabel(key) {
+      const dict = LABELS[resolveLocale(state.locale)] || LABELS.en;
+      return dict[key] || LABELS.en[key] || '';
+    }
+
+    function scheduleAutoHide() {
+      if (state.idleTimer) {
+        clearTimeout(state.idleTimer);
+        state.idleTimer = null;
+      }
+      if (state.autoHideMs > 0 && !state.persistentStatus && !state.spotlightTarget) {
+        state.idleTimer = setTimeout(() => {
+          if (!state.persistentStatus && !state.spotlightTarget && pointerEl) {
+            pointerEl.classList.remove('ap-visible');
+          }
+        }, state.autoHideMs);
+      }
+    }
+
     function updateBadgePlacement(x, y) {
       if (!badgeEl) return;
       badgeEl.classList.toggle('ap-flip-x', x > window.innerWidth - 260);
@@ -537,9 +581,13 @@
       }
       if (!ensureMounted()) return;
 
-      const duration = typeof opts.duration === 'number' ? opts.duration : 0;
+      const duration = typeof opts.duration === 'number' ? opts.duration : state.statusTimeoutMs;
       state.persistentStatus = { text: normalized, mode };
 
+      if (state.idleTimer) {
+        clearTimeout(state.idleTimer);
+        state.idleTimer = null;
+      }
       if (state.labelTimer) {
         clearTimeout(state.labelTimer);
         state.labelTimer = null;
@@ -587,6 +635,7 @@
           storage.saveStatus(null);
         } catch (_) {}
       }
+      scheduleAutoHide();
     }
 
     function spawnRipple(x, y) {
@@ -637,12 +686,7 @@
         } catch (_) {}
       }
 
-      if (state.autoHideMs > 0) {
-        if (state.idleTimer) clearTimeout(state.idleTimer);
-        state.idleTimer = setTimeout(() => {
-          pointerEl.classList.remove('ap-visible');
-        }, state.autoHideMs);
-      }
+      scheduleAutoHide();
     }
 
     function updateSpotlightRect(el) {
@@ -705,6 +749,7 @@
       if (spotlightEl) {
         spotlightEl.classList.remove('ap-show');
       }
+      scheduleAutoHide();
     }
 
     function setOptions(next = {}) {
@@ -730,8 +775,15 @@
           renderBadge(state.persistentStatus.text, state.persistentStatus.mode);
         }
       }
+      if (typeof next.locale === 'string' && next.locale) {
+        state.locale = next.locale;
+      }
       if (typeof next.autoHideMs === 'number') {
         state.autoHideMs = next.autoHideMs;
+        scheduleAutoHide();
+      }
+      if (typeof next.statusTimeoutMs === 'number') {
+        state.statusTimeoutMs = next.statusTimeoutMs;
       }
     }
 
@@ -752,9 +804,9 @@
       if (pointerEl) pointerEl.classList.add('ap-pressed');
       spawnRipple(e.clientX, e.clientY);
       if (e.button === 2) {
-        showBadge('우클릭', 900);
+        showBadge(getLabel('rightClick'), 900);
       } else {
-        showBadge('클릭', 900);
+        showBadge(getLabel('click'), 900);
       }
     }, true);
 
@@ -771,7 +823,7 @@
       if (rect.width === 0 && rect.height === 0) return;
       const tx = Math.min(window.innerWidth - 20, rect.left + Math.min(rect.width - 12, 24));
       const ty = Math.min(window.innerHeight - 20, rect.top + rect.height / 2);
-      movePointer(tx, ty, { smooth: true, label: '입력 중', labelDuration: 1500 });
+      movePointer(tx, ty, { smooth: true, label: getLabel('typing'), labelDuration: 1500 });
     }, true);
 
     window.addEventListener('scroll', () => {
@@ -789,11 +841,11 @@
           movePointer(detail.x, detail.y, { smooth: true, label: detail.label });
           break;
         case 'click':
-          movePointer(detail.x, detail.y, { smooth: true, label: detail.label || '클릭' });
+          movePointer(detail.x, detail.y, { smooth: true, label: detail.label || getLabel('click') });
           spawnRipple(detail.x, detail.y);
           break;
         case 'read':
-          highlightElement(detail.selector, detail.label || '읽는 중', {
+          highlightElement(detail.selector, detail.label || getLabel('reading'), {
             duration: detail.duration ?? 3200,
             scroll: Boolean(detail.scroll),
             movePointer: detail.movePointer !== false,
@@ -811,13 +863,13 @@
           break;
         case 'think':
           setStatus(detail.text, 'think', {
-            duration: detail.duration ?? 0,
+            duration: typeof detail.duration === 'number' ? detail.duration : undefined,
             persist: detail.persist !== false,
           });
           break;
         case 'status':
           setStatus(detail.text, 'status', {
-            duration: detail.duration ?? 0,
+            duration: typeof detail.duration === 'number' ? detail.duration : undefined,
             persist: detail.persist !== false,
           });
           break;
@@ -853,12 +905,12 @@
       moveTo(x, y, label) {
         movePointer(x, y, { smooth: true, label });
       },
-      click(x, y, label = '클릭') {
-        movePointer(x, y, { smooth: true, label });
+      click(x, y, label) {
+        movePointer(x, y, { smooth: true, label: label || getLabel('click') });
         spawnRipple(x, y);
       },
-      read(target, label = '읽는 중', opts = {}) {
-        return highlightElement(target, label, opts);
+      read(target, label, opts = {}) {
+        return highlightElement(target, label || getLabel('reading'), opts);
       },
       highlight(target, label = '', opts = {}) {
         return highlightElement(target, label, opts);

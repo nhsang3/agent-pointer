@@ -5,7 +5,7 @@
 
   const POS_KEY = 'agentPointerLastPos';
   const STATUS_KEY = 'agentPointerStatus';
-  const SETTINGS_KEYS = ['enabled', 'color', 'showRipple', 'showFocus', 'showLabel'];
+  const SETTINGS_KEYS = ['enabled', 'color', 'showRipple', 'showFocus', 'showLabel', 'locale', 'autoHideMs', 'statusTimeoutMs'];
 
   const extensionStorage = {
     async getPosition() {
