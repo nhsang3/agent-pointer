@@ -20,18 +20,17 @@ A lightweight, zero-dependency visual overlay that renders a **mouse pointer, cl
 
 ## Quick Start
 
-| Method | Setup | Supported Environments | Highlights | Limitations |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Agent Skill (`SKILL.md`)** | **Simplest** (1 command) | Skill-compatible AI agents + Playwright MCP | Zero browser/server config; **includes `read()`/`think()`/`status()` rules** | Auto-injection requires `browser_run_code_unsafe`; same-origin state only (`sessionStorage`); no popup UI |
-| **2. Chrome Extension** | Browser setup | Almost all Chromium tools (Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP) | **All features**: cross-origin cursor & bubble persistence (`chrome.storage.session`), ON/OFF & color popup UI, no `unsafe` tool needed | Requires loading the unpacked extension in Chrome or passing Chromium CLI flags |
+`agent-pointer` has two complementary pieces—**Agent Skill** (LLM side) and **Chrome Extension** (browser side). Each works standalone, **but installing both together is recommended** for the complete experience.
 
-> **Recommended setups**
-> - **Fastest start**: Install **Agent Skill only (Option 1)** — zero browser/server config required.
-> - **Best overall experience (Recommended)**: Install **Agent Skill (Option 1) + Chrome Extension (Option 2)** together — the extension handles full-featured tracking across every environment (including cross-origin persistence, popup UI, and environments where `browser_run_code_unsafe` is disabled), while the skill skips duplicate injection and automatically provides `read()`/`think()`/`status()` guidance via standard `browser_evaluate`.
+| Setup | What You Get | Notes |
+| :--- | :--- | :--- |
+| **Agent Skill + Chrome Extension** *(Recommended)* | **All features**: cursor, click ripples, focus, cross-origin persistence, popup UI, plus `read()` / `think()` / `status()` | Works even when `browser_run_code_unsafe` is disabled (skill skips injection and uses standard `browser_evaluate`) |
+| **Agent Skill only** | Fastest 1-command start with zero browser/server config + `read()` / `think()` / `status()` | Auto-injection requires `browser_run_code_unsafe`; same-origin state only (`sessionStorage`); no popup UI |
+| **Chrome Extension only** | Zero-prompt automatic tracking (cursor, click ripples, focus), cross-origin persistence, popup UI across all Chromium tools | No automatic `read()` / `think()` / `status()` calls unless invoked manually |
 
 ---
 
-### Option 1. Agent Skill (`SKILL.md` — Simplest)
+### 1. Install the Agent Skill (LLM Side)
 
 Install the skill in your AI agent (Antigravity, Claude Code, Codex, Cursor, etc.):
 
@@ -41,12 +40,12 @@ npx skills add nhsang3/agent-pointer
 
 Or copy `skills/agent-pointer/` into your agent's skills directory.
 
-- If `agent-pointer` is **not** installed in the browser yet, the skill registers `init-script.js` once per Playwright context via `browser_run_code_unsafe` (`context.addInitScript()`), using either the bundled local asset or the immutable GitHub Release tag matching the installed skill version (with latest-release fallback).
-- If the **Chrome Extension** (or `--init-script`) is **already** active, the skill skips injection and simply guides the agent on calling `read()`, `think()`, `status()`, and `clearStatus()`.
+- **With Chrome Extension installed**: automatically skips injection and guides the agent to call `read()`, `think()`, `status()`, and `clearStatus()`.
+- **Standalone (no Chrome Extension)**: automatically injects `init-script.js` once per Playwright MCP context via `browser_run_code_unsafe` (`context.addInitScript()`), using either the bundled local asset or the immutable GitHub Release tag matching the installed skill version (with latest-release fallback).
 
 ---
 
-### Option 2. Chrome Extension (Full Features · Universal)
+### 2. Install the Chrome Extension (Browser Side)
 
 Works with Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP, or any Chromium browser.
 
@@ -66,7 +65,7 @@ chromium \
 
 ### Advanced / Alternative Setups
 
-Most users only need **Option 1** or **Option 1 + Option 2** above. Expand below for server-side `--init-script`, custom Playwright scripts, or manual system prompts.
+Most users only need **Step 1 + Step 2** (or either one standalone). Expand below for server-side `--init-script`, custom Playwright scripts, or manual system prompts.
 
 <details>
 <summary><strong><code>@playwright/mcp --init-script</code> (Server / Docker setup without Chrome Extension or <code>unsafe</code>)</strong></summary>

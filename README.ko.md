@@ -20,18 +20,17 @@
 
 ## 빠른 시작
 
-| 방식 | 설치 간편도 | 지원 환경 | 장점 | 제한 사항 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Agent Skill (`SKILL.md`)** | **가장 간편** (명령 1줄) | 스킬 지원 AI 에이전트 + Playwright MCP | 브라우저·서버 설정 불필요, **`read()`/`think()`/`status()` 규칙 내장** | 자동 주입 시 `browser_run_code_unsafe` 필요, 동일 도메인만 상태 유지(`sessionStorage`), 팝업 UI 없음 |
-| **2. Chrome Extension** | 브라우저 설정 | 대부분의 Chromium 환경 (Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP 등) | **모든 기능 지원**: 다른 도메인 이동 시에도 좌표·말풍선 유지(`chrome.storage.session`), ON/OFF·색상 팝업 UI, `unsafe` 권한 불필요 | 크롬에 확장 프로그램 로드 또는 Chromium 실행 플래그 설정 필요 |
+`agent-pointer`는 **Agent Skill**(에이전트 측)과 **Chrome Extension**(브라우저 측) 두 가지로 구성됩니다. 각각 단독으로도 동작하지만, **둘 다 함께 설치하는 것을 권장**합니다.
 
-> **추천 조합**
-> - **가장 빠르게 시작하기**: **Agent Skill만 단독 설치 (방법 1)** — 브라우저·서버 설정 없이 바로 시작할 수 있습니다.
-> - **가장 완벽한 경험 (추천)**: **Agent Skill (방법 1) + Chrome Extension (방법 2) 함께 설치** — 크롬 확장이 모든 환경에서 크로스 오리진 상태 유지·팝업 UI를 담당하고(`browser_run_code_unsafe`가 꺼진 환경 포함), 스킬은 중복 주입을 자동으로 건너뛰며 기본 `browser_evaluate`로 `read()`/`think()`/`status()` 가이드만 수행합니다.
+| 구성 | 제공 기능 | 참고 사항 |
+| :--- | :--- | :--- |
+| **Agent Skill + Chrome Extension** *(권장)* | **전체 기능**: 포인터·클릭 파동·포커스·크로스 오리진 유지·팝업 UI + `read()` / `think()` / `status()` | `browser_run_code_unsafe`가 꺼진 환경에서도 동작 (스킬은 주입을 건너뛰고 기본 `browser_evaluate`만 사용) |
+| **Agent Skill 단독** | 브라우저·서버 설정 없이 명령 1줄로 시작 + `read()` / `think()` / `status()` | 자동 주입 시 `browser_run_code_unsafe` 필요, 동일 도메인만 상태 유지(`sessionStorage`), 팝업 UI 없음 |
+| **Chrome Extension 단독** | 프롬프트 없는 자동 추적(포인터·클릭 파동·포커스), 크로스 오리진 유지, 팝업 UI (모든 Chromium 도구 호환) | `read()` / `think()` / `status()`는 에이전트가 직접 호출하지 않으면 표시되지 않음 |
 
 ---
 
-### 방법 1. Agent Skill (`SKILL.md` — 가장 간편)
+### 1. Agent Skill 설치 (에이전트 측)
 
 사용 중인 AI 에이전트(Antigravity, Claude Code, Codex, Cursor 등)에 스킬을 설치합니다.
 
@@ -41,12 +40,12 @@ npx skills add nhsang3/agent-pointer
 
 또는 `skills/agent-pointer/` 폴더를 에이전트의 스킬 디렉터리에 복사합니다.
 
-- 브라우저에 `agent-pointer`가 **아직 없는 경우**, 에이전트가 `browser_run_code_unsafe`로 컨텍스트당 1회 `context.addInitScript()`를 자동 등록합니다(로컬 환경은 스킬 내장 파일 사용, 원격 Playwright MCP는 설치된 스킬 버전에 고정된 GitHub Release 태그 / 미배포 시 최신 Release 태그 폴백).
-- **Chrome Extension**(또는 `--init-script`)이 **이미 활성화된 경우**, 스킬은 주입을 건너뛰고 `read()` / `think()` / `status()` / `clearStatus()` 가이드 역할만 수행합니다.
+- **Chrome Extension과 함께 사용 시**: 중복 주입을 자동으로 건너뛰고 에이전트가 `read()` / `think()` / `status()` / `clearStatus()`를 호출하도록 안내합니다.
+- **단독 사용 시 (확장 미설치)**: `browser_run_code_unsafe`로 Playwright MCP 컨텍스트당 1회 `context.addInitScript()`를 자동 등록합니다(로컬 환경은 스킬 내장 파일 사용, 원격 환경은 설치된 스킬 버전에 고정된 GitHub Release 태그 / 미배포 시 최신 Release 태그 폴백).
 
 ---
 
-### 방법 2. Chrome Extension (전체 기능 · 범용)
+### 2. Chrome Extension 설치 (브라우저 측)
 
 Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP 등 대부분의 Chromium 환경에서 동작합니다.
 
@@ -66,7 +65,7 @@ chromium \
 
 ### 고급 / 기타 설치 옵션
 
-일반 사용자는 위 **방법 1** 또는 **방법 1 + 방법 2**만으로 충분합니다. 서버 설정(`--init-script`), 직접 작성한 Playwright 코드, 수동 프롬프트 설정이 필요한 경우 아래를 펼쳐 참고하세요.
+일반 사용자는 위 **1단계 + 2단계**(또는 둘 중 하나 단독 설치)만으로 충분합니다. 서버 설정(`--init-script`), 직접 작성한 Playwright 코드, 수동 프롬프트 설정이 필요한 경우 아래를 펼쳐 참고하세요.
 
 <details>
 <summary><strong><code>@playwright/mcp --init-script</code> (확장 설치나 <code>unsafe</code> 없이 MCP 서버에 직접 적용)</strong></summary>
