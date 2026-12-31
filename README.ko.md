@@ -13,7 +13,7 @@
 - **프롬프트 없는 자동 마우스 추적**: Playwright/CDP가 발생시키는 `mousemove`·`mousedown`·`click` 이벤트를 감지해 별도 설정 없이도 포인터가 부드럽게 이동합니다.
 - **클릭 파동 & 입력 포커스 추적**: 클릭 좌표에서 원형 파동과 언어별 라벨(`클릭`/`우클릭`/`입력 중` 또는 영문)을 표시하고, 입력창 포커스 시 자동으로 이동합니다.
 - **읽기 영역 스포트라이트 (`read`)**: `window.__agentPointer?.read(selector, '읽는 중')`으로 에이전트가 현재 확인 중인 구역을 강조 표시합니다.
-- **생각·작업 상태 말풍선 (`think` / `status`)**: 에이전트가 사고하는 동안에도 포인터 옆에 애니메이션 상태 말풍선을 유지합니다(페이지 이동 시 복원, 화면 경계 자동 반전, 30초 안전망 타임아웃, 5초 유휴 자동 숨김).
+- **생각·작업 상태 말풍선 (`think` / `status`)**: 에이전트가 사고하는 동안에도 포인터 옆에 애니메이션 상태 말풍선을 유지합니다(탭 단위 격리 복원, 페이지 로드 완료 시 `onLoad` 자동 전환/해제, 화면 경계 자동 반전, 30초 안전망 타임아웃, 5초 유휴 자동 숨김).
 - **Shadow DOM 격리**: 페이지 CSS와 충돌하지 않으며 오버레이 스타일이 호스트 페이지로 새어 나가지 않습니다.
 
 ---
@@ -128,6 +128,7 @@ await context.addInitScript({ path: './dist/init-script.js' });
   `window.__agentPointer?.read('<css-selector>', '읽는 중')`
 - 현재 진행 중인 작업이나 다음 행동을 고민하는 동안에는 포인터 옆에 상태를 표시한다:
   `window.__agentPointer?.think('가격 비교 중...')` 또는 `window.__agentPointer?.status('배송 옵션 확인 중')`
+- 페이지 이동 직전에는 `{ onLoad: '...' }`(로드 완료 시 자동 전환, `''` 전달 시 즉시 해제)를 사용하거나, 이동과 다음 분석 단계를 함께 아우르는 문구(예: `'상세 페이지 이동 및 내용 분석 중...'`)를 사용해 로드 완료 후에도 '불러오는 중...' 문구가 남지 않게 한다.
 - 브라우저 작업을 마치면 즉시 `window.__agentPointer?.clearStatus()`를 호출해 말풍선을 해제한다(호출을 놓쳐도 기본 30초 안전망 타임아웃 후 자동 해제됨).
 - 오버레이가 꺼져 있어도 오류가 나지 않도록 항상 옵셔널 체이닝(`window.__agentPointer?.`)을 사용한다.
 ```
@@ -158,6 +159,9 @@ window.__agentPointer?.click(420, 300, '클릭');
 window.__agentPointer?.think('가격 비교 중...');                // 점 애니메이션과 함께 생각 중 표시
 window.__agentPointer?.status('배송 옵션 확인 중');             // 진행 중 상태 표시
 window.__agentPointer?.think('긴 분석 중...', { duration: 0 }); // clearStatus() 전까지 무기한 유지
+window.__agentPointer?.think('상세 페이지 불러오는 중...', {
+  onLoad: '상세 페이지 분석 중...',                             // 다음 페이지 DOMContentLoaded 시 자동 전환 (''이면 즉시 해제)
+});
 window.__agentPointer?.clearStatus();                           // 상태 말풍선 즉시 해제
 
 // 스포트라이트 제거
@@ -169,7 +173,7 @@ window.__agentPointer?.setColor('#10b981');
 window.__agentPointer?.setOptions({ locale: 'auto', autoHideMs: 5000, statusTimeoutMs: 30000 });
 
 // 읽기 전용 런타임 메타데이터
-window.__agentPointer?.version; // 예: '0.1.2'
+window.__agentPointer?.version; // 예: '0.1.3'
 window.__agentPointer?.source;  // 'extension' | 'init-script'
 ```
 
@@ -196,7 +200,7 @@ agent-pointer/
 │   └── pointer-core.js             # Shadow DOM 오버레이·애니메이션·이벤트 추적 핵심 로직
 ├── extension/                      # Chrome Extension (Manifest V3) — 그대로 로드 가능
 │   ├── manifest.json
-│   ├── background.js               # cross-origin 좌표 저장용 session storage 권한 설정
+│   ├── background.js               # 탭 단위(tabId) chrome.storage.session 격리 및 정리
 │   ├── pointer-core.js             # 빌드 시 src/pointer-core.js 에서 복사
 │   ├── content.js                  # ISOLATED 월드: 설정 동기화 & 코어 마운트
 │   ├── page-api.js                 # MAIN 월드: window.__agentPointer 브리지

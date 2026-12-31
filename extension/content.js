@@ -3,66 +3,115 @@
 
   if (typeof window.__createAgentPointer !== 'function') return;
 
-  const POS_KEY = 'agentPointerLastPos';
-  const STATUS_KEY = 'agentPointerStatus';
+  const SESSION_POS_KEY = '__agent_pointer_pos__';
+  const SESSION_STATUS_KEY = '__agent_pointer_status__';
   const SETTINGS_KEYS = ['enabled', 'color', 'showRipple', 'showFocus', 'showLabel', 'locale', 'autoHideMs', 'statusTimeoutMs'];
+
+  function tabPosKey(tabId) {
+    return `ap:tab:${tabId}:pos`;
+  }
+
+  function tabStatusKey(tabId) {
+    return `ap:tab:${tabId}:status`;
+  }
+
+  const tabIdPromise = new Promise((resolve) => {
+    try {
+      if (!chrome?.runtime?.sendMessage) {
+        resolve(null);
+        return;
+      }
+      chrome.runtime.sendMessage({ type: 'agent-pointer:getTabId' }, (res) => {
+        if (chrome.runtime.lastError) {
+          resolve(null);
+          return;
+        }
+        resolve(typeof res?.tabId === 'number' ? res.tabId : null);
+      });
+    } catch (_) {
+      resolve(null);
+    }
+  });
+
+  function readWindowSession(key) {
+    try {
+      const raw = window.sessionStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  }
+
+  function writeWindowSession(key, value) {
+    try {
+      if (!value) {
+        window.sessionStorage.removeItem(key);
+      } else {
+        window.sessionStorage.setItem(key, JSON.stringify(value));
+      }
+    } catch (_) {}
+  }
 
   const extensionStorage = {
     async getPosition() {
-      try {
-        if (chrome?.storage?.session) {
-          const data = await chrome.storage.session.get(POS_KEY);
-          const pos = data?.[POS_KEY];
+      const tabId = await tabIdPromise;
+      if (tabId !== null && chrome?.storage?.session) {
+        try {
+          const key = tabPosKey(tabId);
+          const data = await chrome.storage.session.get(key);
+          const pos = data?.[key];
           if (typeof pos?.x === 'number' && typeof pos?.y === 'number') return pos;
-        }
-      } catch (_) {}
-      try {
-        const raw = sessionStorage.getItem('__agent_pointer_pos__');
-        if (raw) return JSON.parse(raw);
-      } catch (_) {}
+          return null;
+        } catch (_) {}
+      }
+      const fallback = readWindowSession(SESSION_POS_KEY);
+      if (typeof fallback?.x === 'number' && typeof fallback?.y === 'number') return fallback;
       return null;
     },
     savePosition(pos) {
-      try {
-        if (chrome?.storage?.session) {
-          chrome.storage.session.set({ [POS_KEY]: pos }).catch(() => {});
+      tabIdPromise.then((tabId) => {
+        if (tabId !== null && chrome?.storage?.session) {
+          const key = tabPosKey(tabId);
+          chrome.storage.session.set({ [key]: pos }).catch(() => {
+            writeWindowSession(SESSION_POS_KEY, pos);
+          });
+          return;
         }
-      } catch (_) {}
-      try {
-        sessionStorage.setItem('__agent_pointer_pos__', JSON.stringify(pos));
-      } catch (_) {}
+        writeWindowSession(SESSION_POS_KEY, pos);
+      }).catch(() => {
+        writeWindowSession(SESSION_POS_KEY, pos);
+      });
     },
     async getStatus() {
-      try {
-        if (chrome?.storage?.session) {
-          const data = await chrome.storage.session.get(STATUS_KEY);
-          const status = data?.[STATUS_KEY];
+      const tabId = await tabIdPromise;
+      if (tabId !== null && chrome?.storage?.session) {
+        try {
+          const key = tabStatusKey(tabId);
+          const data = await chrome.storage.session.get(key);
+          const status = data?.[key];
           if (status && typeof status.text === 'string') return status;
-        }
-      } catch (_) {}
-      try {
-        const raw = sessionStorage.getItem('__agent_pointer_status__');
-        if (raw) return JSON.parse(raw);
-      } catch (_) {}
+          return null;
+        } catch (_) {}
+      }
+      const fallback = readWindowSession(SESSION_STATUS_KEY);
+      if (fallback && typeof fallback.text === 'string') return fallback;
       return null;
     },
     saveStatus(status) {
-      try {
-        if (chrome?.storage?.session) {
-          if (!status) {
-            chrome.storage.session.remove(STATUS_KEY).catch(() => {});
-          } else {
-            chrome.storage.session.set({ [STATUS_KEY]: status }).catch(() => {});
-          }
+      tabIdPromise.then((tabId) => {
+        if (tabId !== null && chrome?.storage?.session) {
+          const key = tabStatusKey(tabId);
+          const op = status
+            ? chrome.storage.session.set({ [key]: status })
+            : chrome.storage.session.remove(key);
+          op.catch(() => {
+            writeWindowSession(SESSION_STATUS_KEY, status);
+          });
+          return;
         }
-      } catch (_) {}
-      try {
-        if (!status) {
-          sessionStorage.removeItem('__agent_pointer_status__');
-        } else {
-          sessionStorage.setItem('__agent_pointer_status__', JSON.stringify(status));
-        }
-      } catch (_) {}
+        writeWindowSession(SESSION_STATUS_KEY, status);
+      }).catch(() => {
+        writeWindowSession(SESSION_STATUS_KEY, status);
+      });
     },
   };
 

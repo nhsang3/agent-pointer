@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Agent Pointer",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Visual mouse pointer, click ripple, and reading-area spotlight overlay for Playwright MCP, Selkies, and browser AI agents.",
   "permissions": ["storage"],
   "background": {
