@@ -58,13 +58,13 @@ async (page) => {
 }
 ```
 
-> If `browser_run_code_unsafe` is not enabled in the user's Playwright MCP setup, inform the user that automatic context-wide injection requires `browser_run_code_unsafe` (or suggest the Chrome Extension / `--init-script` setup from the repository README).
+> If `browser_run_code_unsafe` is not enabled in the user's Playwright MCP setup, you cannot auto-inject per context, but if the user has the **Chrome Extension** (or `--init-script`) active, skip injection and call the Section 2 helpers (`read()`, `think()`, `status()`, `clearStatus()`) via standard `browser_evaluate`.
 
 ---
 
 ## 2. Visual Feedback Rules
 
-Once active (whether via skill injection, `--init-script`, or the Chrome Extension):
+Once active (whether via skill injection, the Chrome Extension, or `--init-script`), you can call these helpers via `browser_evaluate` or inside `browser_run_code_unsafe`:
 
 - **Always use optional chaining (`window.__agentPointer?.`)** so page scripts never throw if the overlay is disabled.
 - **Smoothly scroll before clicking**: scroll target elements into view (`scrollIntoView({ behavior: 'smooth', block: 'center' })`) and pause briefly (~300–600ms) so the observer can track the pointer.
