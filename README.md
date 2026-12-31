@@ -6,9 +6,10 @@ A lightweight visual overlay that renders a **mouse pointer, click ripples, focu
 
 ![Agent Pointer Demo](assets/demo.gif)
 
-Built from a single zero-dependency core (`src/pointer-core.js`) with two ready-to-use targets:
+Built from a single zero-dependency core (`src/pointer-core.js`) with three ready-to-use targets:
 - **Chrome Extension (`extension/`)** — Works across all Chromium-based automation tools, persists pointer coordinates across different origins (`chrome.storage.session`), and includes a popup UI for ON/OFF and styling.
 - **Playwright `--init-script` (`dist/init-script.js`)** — Single-file drop-in for `@playwright/mcp --init-script=...` or `context.addInitScript()`.
+- **Agent Skill (`skills/agent-pointer/`)** — Install on the LLM side (`SKILL.md`) to auto-inject into Playwright MCP sessions with zero browser or server config changes.
 
 ---
 
@@ -74,7 +75,23 @@ services:
 
 ---
 
-### Option 3. Playwright Code
+### Option 3. Agent Skill (`SKILL.md` — Zero Browser / Server Setup)
+
+No Chrome Extension or MCP server config needed. Install the skill in your AI agent (Antigravity, Claude Code, Codex, Cursor, etc.):
+
+```bash
+npx skills add nhsang3/agent-pointer
+```
+
+Or copy `skills/agent-pointer/` into your agent's skills directory.
+
+- **How it works**: On a new Playwright MCP session, the agent checks `window.__agentPointer` and—if not already installed—registers `init-script.js` once per context via `browser_run_code_unsafe` (`context.addInitScript()`), using either the bundled local asset or the immutable GitHub Release tag matching the installed skill version (with latest-release fallback).
+- **Also includes**: Built-in `read()`, `think()`, `status()`, and `clearStatus()` guidance (so you can use it alongside the Chrome Extension or `--init-script` too).
+- **Limitations**: Requires `browser_run_code_unsafe` for context-wide auto-injection, persists state within the same origin only (`sessionStorage`), and has no popup UI.
+
+---
+
+### Option 4. Playwright Code
 
 ```js
 import { chromium } from 'playwright';

@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
+const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+const version = pkg.version;
+const versionTag = `v${version}`;
+
 const corePath = path.join(rootDir, 'src', 'pointer-core.js');
 const coreSource = fs.readFileSync(corePath, 'utf8');
 
@@ -33,6 +37,26 @@ ${coreSource}
 const initScriptPath = path.join(distDir, 'init-script.js');
 fs.writeFileSync(initScriptPath, initScriptSource, 'utf8');
 
+// 3. Copy init-script into skills/agent-pointer/assets/ and sync skill version pin
+const skillDir = path.join(rootDir, 'skills', 'agent-pointer');
+const skillAssetsDir = path.join(skillDir, 'assets');
+fs.mkdirSync(skillAssetsDir, { recursive: true });
+const skillInitScriptPath = path.join(skillAssetsDir, 'init-script.js');
+fs.writeFileSync(skillInitScriptPath, initScriptSource, 'utf8');
+
+const skillMdPath = path.join(skillDir, 'SKILL.md');
+if (fs.existsSync(skillMdPath)) {
+  const originalSkillMd = fs.readFileSync(skillMdPath, 'utf8');
+  const updatedSkillMd = originalSkillMd
+    .replace(/^version:\s*[^\n]+/m, `version: ${version}`)
+    .replace(/const SKILL_TAG = 'v[^']+';/g, `const SKILL_TAG = '${versionTag}';`)
+    .replace(/version \(`v\d+\.\d+\.\d+[^`]*`\)/g, `version (\`${versionTag}\`)`);
+  if (updatedSkillMd !== originalSkillMd) {
+    fs.writeFileSync(skillMdPath, updatedSkillMd, 'utf8');
+  }
+}
+
 console.log('Built:');
 console.log(' - extension/pointer-core.js');
 console.log(' - dist/init-script.js');
+console.log(' - skills/agent-pointer/assets/init-script.js');

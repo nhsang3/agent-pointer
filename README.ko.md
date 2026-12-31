@@ -6,9 +6,10 @@ Playwright MCP, Selkies, Puppeteer, Selenium 등 **브라우저 AI 에이전트�
 
 ![Agent Pointer Demo](assets/demo.gif)
 
-외부 의존성이 없는 단일 코어(`src/pointer-core.js`)로 두 가지 배포 형태를 모두 지원합니다.
+외부 의존성이 없는 단일 코어(`src/pointer-core.js`)로 세 가지 배포 형태를 모두 지원합니다.
 - **Chrome Extension (`extension/`)** — 모든 Chromium 기반 자동화 도구 호환 + 도메인 이동 시에도 좌표 유지(`chrome.storage.session`) + 팝업 ON/OFF·색상 설정
 - **Playwright `--init-script` (`dist/init-script.js`)** — `@playwright/mcp`에 파일 1개·옵션 1줄로 즉시 적용
+- **Agent Skill (`skills/agent-pointer/`)** — 브라우저·서버 설정 변경 없이 LLM 에이전트 쪽에만 스킬을 설치해 자동 주입
 
 ---
 
@@ -74,7 +75,23 @@ services:
 
 ---
 
-### 방법 3. Playwright 코드에서 직접 주입
+### 방법 3. Agent Skill (`SKILL.md` — 브라우저·서버 설정 불필요)
+
+크롬 확장 설치나 MCP 서버 옵션 변경 없이, 사용 중인 AI 에이전트(Antigravity, Claude Code, Codex, Cursor 등)에 스킬만 설치해 사용할 수 있습니다.
+
+```bash
+npx skills add nhsang3/agent-pointer
+```
+
+또는 `skills/agent-pointer/` 폴더를 에이전트의 스킬 디렉터리에 복사합니다.
+
+- **동작 방식**: 새 Playwright MCP 세션에서 `window.__agentPointer` 존재 여부를 먼저 확인하고, 없을 때만 `browser_run_code_unsafe`로 컨텍스트당 1회 `context.addInitScript()`를 등록합니다. 로컬 환경에서는 스킬 내장 `assets/init-script.js`를 사용하고, 원격 Playwright MCP에서는 설치된 스킬 버전에 고정된 GitHub Release 태그(미배포 시 최신 Release 태그 폴백)에서 스크립트를 받아옵니다.
+- **함께 포함**: `read()` / `think()` / `status()` / `clearStatus()` 호출 가이드가 포함되어 있어, 크롬 확장이나 `--init-script` 사용자도 프롬프트 가이드용으로 함께 활용할 수 있습니다.
+- **제한 사항**: 컨텍스트 자동 주입에는 `browser_run_code_unsafe` 권한이 필요하며, 동일 도메인 내에서만 상태가 유지되고(`sessionStorage`) 팝업 UI는 제공되지 않습니다.
+
+---
+
+### 방법 4. Playwright 코드에서 직접 주입
 
 ```js
 import { chromium } from 'playwright';
