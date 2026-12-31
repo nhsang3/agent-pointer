@@ -1,6 +1,6 @@
 {
   "name": "agent-pointer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Visual mouse pointer, click ripple, and reading-area spotlight overlay for Playwright MCP, Selkies, and browser AI agents",
   "type": "module",
   "scripts": {

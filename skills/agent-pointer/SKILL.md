@@ -1,7 +1,7 @@
 ---
 name: agent-pointer
 description: Automatically injects and controls the agent-pointer visual browser overlay (mouse cursor, click ripples, focus indicator, reading-area spotlight, and thinking/status bubbles) when operating a live browser via Playwright MCP without installing the Chrome Extension or configuring --init-script.
-version: 0.1.0
+version: 0.1.1
 ---
 
 # Agent Pointer Skill
@@ -13,14 +13,14 @@ Use this skill whenever you operate a visible browser (Playwright MCP, Selkies, 
 Before calling `window.__agentPointer` helpers on a new browser session or isolated context, check whether `agent-pointer` is already active (e.g., via the Chrome Extension or `--init-script`). If it is already present, **skip injection**.
 
 ### Option A: Remote Playwright MCP (`browser_run_code_unsafe`)
-Run this once per browser context. It fetches the immutable release tag matching this skill's version (`v0.1.0`), falling back to the latest published GitHub Release if that exact tag is unavailable, and registers it with `context.addInitScript()` so every subsequent navigation in the context gets the overlay automatically:
+Run this once per browser context. It fetches the immutable release tag matching this skill's version (`v0.1.1`), falling back to the latest published GitHub Release if that exact tag is unavailable, and registers it with `context.addInitScript()` so every subsequent navigation in the context gets the overlay automatically:
 
 ```js
 async (page) => {
   const ready = await page.evaluate(() => Boolean(window.__agentPointer));
   if (ready) return { injected: false, reason: 'already-active' };
 
-  const SKILL_TAG = 'v0.1.0';
+  const SKILL_TAG = 'v0.1.1';
   const cdnUrl = (tag) => `https://cdn.jsdelivr.net/gh/nhsang3/agent-pointer@${tag}/dist/init-script.js`;
 
   let res = await page.request.get(cdnUrl(SKILL_TAG));
