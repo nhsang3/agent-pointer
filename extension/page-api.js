@@ -7,6 +7,8 @@
 
   if (window.__agentPointer) return;
 
+  const VERSION = '0.1.2';
+  const SOURCE = 'extension';
   const EVENT_NAME = 'agent-pointer';
   let seq = 0;
 
@@ -30,7 +32,7 @@
     window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail }));
   }
 
-  window.__agentPointer = {
+  const api = {
     moveTo(x, y, label) {
       emit({ action: 'moveTo', x, y, label });
     },
@@ -71,4 +73,21 @@
       emit({ action: 'config', options: { color } });
     },
   };
+
+  Object.defineProperties(api, {
+    version: {
+      value: VERSION,
+      enumerable: true,
+      writable: false,
+      configurable: false,
+    },
+    source: {
+      value: SOURCE,
+      enumerable: true,
+      writable: false,
+      configurable: false,
+    },
+  });
+
+  window.__agentPointer = api;
 })();

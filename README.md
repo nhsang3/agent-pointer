@@ -120,8 +120,10 @@ If you installed the **Agent Skill (Option 1)**, these rules are already include
 If you prefer not to use the skill, add this snippet to your system prompt:
 
 ```markdown
-## Visual Pointer Feedback (agent-pointer)
-- Before clicking an element on a visible browser stream, scroll it into view (`scrollIntoView({ behavior: 'smooth', block: 'center' })`) and pause briefly (~300–500ms) so the human observer can follow the pointer.
+## Visual Pointer Feedback & Safe Clicks (agent-pointer)
+- For list → detail navigation, click the visible link on screen instead of jumping directly to the URL so the human observer can follow the flow.
+- Before clicking an element on a visible browser stream, use a single `browser_run_code_unsafe` call to scroll it into view (`scrollIntoView({ behavior: 'smooth', block: 'center' })`), pause `600–800ms`, verify `isVisible()` (if disappeared or obscured, stop without blind clicking and return the failure reason + current state), and click via Playwright `locator.click({ timeout: 5000 })`.
+- Never use DOM `el.click()` (it produces no mouse coordinates or click ripples). Always use Playwright `locator.click()`, or `browser_click` when `browser_run_code_unsafe` is unavailable.
 - When reading or inspecting a specific section (e.g., price summary, article body, table), optionally highlight it via:
   `window.__agentPointer?.read('<css-selector>', 'Reading...')`
 - Show what you are currently doing or thinking about next (especially before pausing to reason) via:
@@ -165,6 +167,10 @@ window.__agentPointer?.clear();
 window.__agentPointer?.setEnabled(false);
 window.__agentPointer?.setColor('#10b981');
 window.__agentPointer?.setOptions({ locale: 'en', autoHideMs: 5000, statusTimeoutMs: 30000 });
+
+// Read-only runtime metadata
+window.__agentPointer?.version; // e.g. '0.1.2'
+window.__agentPointer?.source;  // 'extension' | 'init-script'
 ```
 
 ---
