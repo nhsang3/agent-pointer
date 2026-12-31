@@ -146,7 +146,9 @@
       statusTimer: null,
       spotlightTimer: null,
       idleTimer: null,
+      scrollRafId: null,
       spotlightTarget: null,
+      spotlightFollowPointer: false,
       persistentStatus: null, // { text, mode: 'think' | 'status' }
     };
 
@@ -706,27 +708,131 @@
       return rect;
     }
 
+    function isElementOffscreen(rect) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 24;
+      if (rect.bottom <= margin || rect.top >= vh - margin || rect.right <= margin || rect.left >= vw - margin) {
+        return true;
+      }
+      if (rect.top < 0) return true;
+      if (rect.height <= vh - margin * 2 && rect.bottom > vh) return true;
+      return false;
+    }
+
+    function getSpotlightPointerCoords(rect) {
+      const cx = Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width * 0.5));
+      const cy = Math.min(window.innerHeight - 16, Math.max(16, rect.top + Math.min(rect.height * 0.5, 40)));
+      return { cx, cy };
+    }
+
+    function cancelSmoothScroll() {
+      if (state.scrollRafId !== null) {
+        cancelAnimationFrame(state.scrollRafId);
+        state.scrollRafId = null;
+      }
+    }
+
+    function findScrollContainer(el) {
+      let cur = el.parentElement;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const style = window.getComputedStyle(cur);
+        const oy = style.overflowY;
+        if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && cur.scrollHeight > cur.clientHeight + 2) {
+          return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+
+    function smoothScrollToElement(el, duration = 160) {
+      cancelSmoothScroll();
+      const container = findScrollContainer(el);
+      const rect = el.getBoundingClientRect();
+
+      let startTop;
+      let targetTop;
+      let maxTop;
+
+      if (container) {
+        const cRect = container.getBoundingClientRect();
+        startTop = container.scrollTop;
+        maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+        targetTop = startTop + (rect.top - cRect.top) - (container.clientHeight - rect.height) / 2;
+      } else {
+        startTop = window.scrollY || document.documentElement.scrollTop || 0;
+        const docHeight = Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0);
+        maxTop = Math.max(0, docHeight - window.innerHeight);
+        targetTop = startTop + rect.top - (window.innerHeight - rect.height) / 2;
+      }
+
+      targetTop = Math.max(0, Math.min(maxTop, targetTop));
+      const delta = targetTop - startTop;
+      if (Math.abs(delta) < 2) return;
+
+      const applyTop = (top) => {
+        if (container) {
+          container.scrollTop = top;
+        } else {
+          window.scrollTo({ top, behavior: 'instant' });
+        }
+      };
+
+      const ms = typeof duration === 'number' && duration >= 0 ? duration : 160;
+      if (ms === 0) {
+        applyTop(targetTop);
+        return;
+      }
+
+      const startTs = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - startTs) / ms);
+        const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+        applyTop(startTop + delta * eased);
+
+        if (state.spotlightTarget === el) {
+          const r = updateSpotlightRect(el);
+          if (r && state.spotlightFollowPointer) {
+            const { cx, cy } = getSpotlightPointerCoords(r);
+            movePointer(cx, cy, { smooth: false });
+          }
+        }
+
+        if (t < 1) {
+          state.scrollRafId = requestAnimationFrame(step);
+        } else {
+          state.scrollRafId = null;
+        }
+      };
+      state.scrollRafId = requestAnimationFrame(step);
+    }
+
     function highlightElement(target, label = '', opts = {}) {
       if (!ensureMounted() || !state.enabled) return false;
       const el = resolveElement(target);
       if (!el) return false;
 
-      if (opts.scroll) {
-        try {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-        } catch (_) {}
+      const initialRect = el.getBoundingClientRect();
+      if (initialRect.width === 0 && initialRect.height === 0) return false;
+
+      const scrollMode = opts.scroll === undefined ? 'auto' : opts.scroll;
+      const shouldScroll = scrollMode === true || (scrollMode === 'auto' && isElementOffscreen(initialRect));
+
+      state.spotlightTarget = el;
+      state.spotlightFollowPointer = opts.movePointer !== false;
+      spotlightTagEl.textContent = label || '';
+      spotlightEl.classList.add('ap-show');
+
+      if (shouldScroll) {
+        smoothScrollToElement(el, opts.scrollDuration ?? 160);
       }
 
       const rect = updateSpotlightRect(el);
       if (!rect) return false;
 
-      state.spotlightTarget = el;
-      spotlightTagEl.textContent = label || '';
-      spotlightEl.classList.add('ap-show');
-
-      if (opts.movePointer !== false) {
-        const cx = Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width * 0.5));
-        const cy = Math.min(window.innerHeight - 16, Math.max(16, rect.top + Math.min(rect.height * 0.5, 40)));
+      if (state.spotlightFollowPointer) {
+        const { cx, cy } = getSpotlightPointerCoords(rect);
         movePointer(cx, cy, { smooth: true, label: label || undefined, labelDuration: opts.duration ?? 2500 });
       }
 
@@ -741,7 +847,9 @@
     }
 
     function clearSpotlight() {
+      cancelSmoothScroll();
       state.spotlightTarget = null;
+      state.spotlightFollowPointer = false;
       if (state.spotlightTimer) {
         clearTimeout(state.spotlightTimer);
         state.spotlightTimer = null;
@@ -789,16 +897,19 @@
 
     // --- Event Listeners (capture phase so page handlers cannot block them) ---
     window.addEventListener('mousemove', (e) => {
+      state.spotlightFollowPointer = false;
       movePointer(e.clientX, e.clientY);
     }, true);
 
     window.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse' || !e.pointerType) {
+        state.spotlightFollowPointer = false;
         movePointer(e.clientX, e.clientY);
       }
     }, true);
 
     window.addEventListener('mousedown', (e) => {
+      state.spotlightFollowPointer = false;
       state.pressed = true;
       movePointer(e.clientX, e.clientY, { smooth: true });
       if (pointerEl) pointerEl.classList.add('ap-pressed');
@@ -826,9 +937,16 @@
       movePointer(tx, ty, { smooth: true, label: getLabel('typing'), labelDuration: 1500 });
     }, true);
 
+    window.addEventListener('wheel', cancelSmoothScroll, { passive: true, capture: true });
+    window.addEventListener('touchstart', cancelSmoothScroll, { passive: true, capture: true });
+
     window.addEventListener('scroll', () => {
       if (state.spotlightTarget) {
-        updateSpotlightRect(state.spotlightTarget);
+        const rect = updateSpotlightRect(state.spotlightTarget);
+        if (rect && state.spotlightFollowPointer) {
+          const { cx, cy } = getSpotlightPointerCoords(rect);
+          movePointer(cx, cy, { smooth: false });
+        }
       }
     }, true);
 
@@ -847,14 +965,16 @@
         case 'read':
           highlightElement(detail.selector, detail.label || getLabel('reading'), {
             duration: detail.duration ?? 3200,
-            scroll: Boolean(detail.scroll),
+            scroll: detail.scroll,
+            scrollDuration: detail.scrollDuration,
             movePointer: detail.movePointer !== false,
           });
           break;
         case 'highlight':
           highlightElement(detail.selector, detail.label || '', {
             duration: detail.duration ?? 3200,
-            scroll: Boolean(detail.scroll),
+            scroll: detail.scroll,
+            scrollDuration: detail.scrollDuration,
             movePointer: detail.movePointer !== false,
           });
           break;
