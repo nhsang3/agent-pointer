@@ -1,7 +1,7 @@
 ---
 name: agent-pointer
 description: Always activate before operating a live browser via Playwright MCP. Automatically injects and controls the agent-pointer visual browser overlay (mouse cursor, click ripples, focus indicator, reading-area spotlight, and thinking/status bubbles) and enforces visible, safe click and scroll interactions so a human observer can follow every step.
-version: 0.1.2
+version: 0.1.3
 ---
 
 # Agent Pointer Skill
@@ -13,12 +13,12 @@ Always activate this skill whenever you operate a visible browser (Playwright MC
 Before calling `window.__agentPointer` helpers on a new browser session or isolated context, check whether `agent-pointer` is already active (e.g., via the Chrome Extension or `--init-script`). If it is already present, **skip injection**—the snippet compares `window.__agentPointer.version` against this skill's version for informational purposes only (`outdated`), without forcing re-injection or blocking execution.
 
 ### Option A: Remote Playwright MCP (`browser_run_code_unsafe`)
-Run this once per browser context. It fetches the immutable release tag matching this skill's version (`v0.1.2`), falling back to the latest published GitHub Release if that exact tag is unavailable, and registers it with `context.addInitScript()` so every subsequent navigation in the context gets the overlay automatically:
+Run this once per browser context. It fetches the immutable release tag matching this skill's version (`v0.1.3`), falling back to the latest published GitHub Release if that exact tag is unavailable, and registers it with `context.addInitScript()` so every subsequent navigation in the context gets the overlay automatically:
 
 ```js
 async (page) => {
-  const SKILL_VERSION = '0.1.2';
-  const SKILL_TAG = 'v0.1.2';
+  const SKILL_VERSION = '0.1.3';
+  const SKILL_TAG = 'v0.1.3';
 
   const existing = await page.evaluate(() => {
     const ap = window.__agentPointer;
@@ -71,7 +71,7 @@ If the Playwright process can read local files from this skill's directory, regi
 
 ```js
 async (page) => {
-  const SKILL_VERSION = '0.1.2';
+  const SKILL_VERSION = '0.1.3';
 
   const existing = await page.evaluate(() => {
     const ap = window.__agentPointer;
@@ -144,7 +144,11 @@ Once active (whether via skill injection, the Chrome Extension, or `--init-scrip
   window.__agentPointer?.think('Comparing prices...');
   // or
   window.__agentPointer?.status('Checking delivery options');
+  // Auto-transition (or clear with '') once the next page loads:
+  window.__agentPointer?.think('Loading detail page...', { onLoad: 'Analyzing details...' });
+  window.__agentPointer?.status('Opening checkout...', { onLoad: '' });
   ```
+  - **Before page navigation**: use `{ onLoad: '...' }` (or `{ onLoad: '' }` to clear on arrival) so the bubble does not stay stuck on a "Loading..." label after the next page loads, or write a label that covers both navigation and the upcoming analysis step (e.g., `'Opening & analyzing product details...'`).
 - **Clear status when done**: always call `window.__agentPointer?.clearStatus()` before replying to the user so no stale bubble stays on screen.
 - **Optional styling / locale**:
   ```js

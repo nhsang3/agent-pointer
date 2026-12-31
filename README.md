@@ -13,7 +13,7 @@ A lightweight, zero-dependency visual overlay that renders a **mouse pointer, cl
 - **Zero-Prompt Automatic Tracking**: Smoothly tracks `mousemove`, `mousedown`, `mouseup`, and `click` events dispatched by Playwright/CDP without changing your agent.
 - **Click Ripple & Focus Indicator**: Expanding click ripples with auto-localized badges (`Click` / `Right click` / `Typing` or Korean equivalents) and automatic focus tracking for editable inputs.
 - **Reading-Area Spotlight (`read`)**: Highlight the exact section the agent is inspecting with `window.__agentPointer?.read(selector, 'Reading...')`.
-- **Thinking & Status Bubble (`think` / `status`)**: Show what the agent is reasoning about next to the pointer (persists across navigations, auto-flips near viewport edges, 30s safety timeout, 5s idle fade-out).
+- **Thinking & Status Bubble (`think` / `status`)**: Show what the agent is reasoning about next to the pointer (tab-isolated persistence across navigations, optional `onLoad` auto-transition/clear on page load, auto-flips near viewport edges, 30s safety timeout, 5s idle fade-out).
 - **Shadow DOM Isolation**: Mounted in an open ShadowRoot so host page CSS never breaks the overlay and overlay styles never leak into the page.
 
 ---
@@ -128,6 +128,7 @@ If you prefer not to use the skill, add this snippet to your system prompt:
   `window.__agentPointer?.read('<css-selector>', 'Reading...')`
 - Show what you are currently doing or thinking about next (especially before pausing to reason) via:
   `window.__agentPointer?.think('Comparing prices...')` or `window.__agentPointer?.status('Checking delivery options')`.
+- Right before navigating to a new page, either pass `{ onLoad: '...' }` (or `{ onLoad: '' }` to clear on load) or use a label that covers both navigation and the next analysis step so the bubble does not get stuck on a "Loading..." message.
 - Call `window.__agentPointer?.clearStatus()` as soon as browser work finishes so the bubble clears immediately (a 30s safety timeout also clears stale bubbles automatically).
 - Always use optional chaining (`window.__agentPointer?.`) so scripts never fail when the overlay is disabled.
 ```
@@ -158,6 +159,9 @@ window.__agentPointer?.click(420, 300, 'Click');
 window.__agentPointer?.think('Comparing prices...');                // animated thinking dots
 window.__agentPointer?.status('Checking shipping options');         // pulsing status dot
 window.__agentPointer?.think('Long analysis...', { duration: 0 });  // keep until clearStatus()
+window.__agentPointer?.think('Loading detail page...', {
+  onLoad: 'Analyzing details...',                                   // auto-switch on next page DOMContentLoaded ('' clears immediately)
+});
 window.__agentPointer?.clearStatus();                               // hide persistent status immediately
 
 // Clear the active spotlight box
@@ -169,7 +173,7 @@ window.__agentPointer?.setColor('#10b981');
 window.__agentPointer?.setOptions({ locale: 'en', autoHideMs: 5000, statusTimeoutMs: 30000 });
 
 // Read-only runtime metadata
-window.__agentPointer?.version; // e.g. '0.1.2'
+window.__agentPointer?.version; // e.g. '0.1.3'
 window.__agentPointer?.source;  // 'extension' | 'init-script'
 ```
 
@@ -196,7 +200,7 @@ agent-pointer/
 │   └── pointer-core.js             # Shadow DOM overlay, animation, and event tracking core
 ├── extension/                      # Chrome Extension (Manifest V3) — loadable as-is
 │   ├── manifest.json
-│   ├── background.js               # Enables chrome.storage.session for cross-origin persistence
+│   ├── background.js               # Enables per-tab chrome.storage.session isolation & cleanup
 │   ├── pointer-core.js             # Generated from src/pointer-core.js
 │   ├── content.js                  # ISOLATED world: syncs settings & mounts core
 │   ├── page-api.js                 # MAIN world: exposes window.__agentPointer bridge

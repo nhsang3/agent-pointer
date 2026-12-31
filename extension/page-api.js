@@ -7,7 +7,7 @@
 
   if (window.__agentPointer) return;
 
-  const VERSION = '0.1.2';
+  const VERSION = '0.1.3';
   const SOURCE = 'extension';
   const EVENT_NAME = 'agent-pointer';
   let seq = 0;
@@ -55,10 +55,24 @@
       emit({ action: 'clear' });
     },
     think(text, opts = {}) {
-      emit({ action: 'think', text, ...opts });
+      const safeOpts = opts && typeof opts === 'object' ? opts : {};
+      emit({
+        action: 'think',
+        text,
+        duration: safeOpts.duration,
+        persist: safeOpts.persist,
+        onLoad: safeOpts.onLoad,
+      });
     },
     status(text, opts = {}) {
-      emit({ action: 'status', text, ...opts });
+      const safeOpts = opts && typeof opts === 'object' ? opts : {};
+      emit({
+        action: 'status',
+        text,
+        duration: safeOpts.duration,
+        persist: safeOpts.persist,
+        onLoad: safeOpts.onLoad,
+      });
     },
     clearStatus() {
       emit({ action: 'clearStatus' });

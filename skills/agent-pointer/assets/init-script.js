@@ -8,7 +8,7 @@
 (function (globalScope) {
   'use strict';
 
-  const VERSION = '0.1.2';
+  const VERSION = '0.1.3';
   const HOST_ID = '__agent-pointer-host__';
   const EVENT_NAME = 'agent-pointer';
   const STORAGE_KEY = '__agent_pointer_pos__';
@@ -509,12 +509,41 @@
         Promise.resolve(storage.getStatus()).then((saved) => {
           if (!saved || !saved.text || state.persistentStatus) return;
           const age = Date.now() - (saved.savedAt || 0);
+          let duration = 0;
           if (saved.duration > 0) {
             const remaining = saved.duration - age;
             if (remaining <= 0) return;
-            setStatus(saved.text, saved.mode || 'status', { duration: remaining, persist: false });
-          } else if (age < MAX_RESTORE_STATUS_AGE_MS) {
-            setStatus(saved.text, saved.mode || 'status', { duration: 0, persist: false });
+            duration = remaining;
+          } else if (age >= MAX_RESTORE_STATUS_AGE_MS) {
+            return;
+          }
+
+          const mode = saved.mode || 'status';
+          const hasOnLoad = typeof saved.onLoad === 'string';
+          if (!hasOnLoad) {
+            setStatus(saved.text, mode, { duration, persist: false });
+            return;
+          }
+
+          const applyOnLoad = () => {
+            const nextText = saved.onLoad.trim();
+            if (!nextText) {
+              clearStatus();
+            } else {
+              // Persist transitioned status without onLoad so subsequent navigations do not repeat it
+              setStatus(nextText, mode, { duration, persist: true });
+            }
+          };
+
+          if (document.readyState === 'loading') {
+            setStatus(saved.text, mode, { duration, persist: false });
+            const restoredToken = state.persistentStatus;
+            document.addEventListener('DOMContentLoaded', () => {
+              if (state.persistentStatus !== restoredToken) return;
+              applyOnLoad();
+            }, { once: true });
+          } else {
+            applyOnLoad();
           }
         }).catch(() => {});
       }
@@ -622,7 +651,11 @@
 
       if (opts.persist !== false && typeof storage.saveStatus === 'function') {
         try {
-          storage.saveStatus({ text: normalized, mode, duration, savedAt: Date.now() });
+          const payload = { text: normalized, mode, duration, savedAt: Date.now() };
+          if (typeof opts.onLoad === 'string') {
+            payload.onLoad = opts.onLoad;
+          }
+          storage.saveStatus(payload);
         } catch (_) {}
       }
 
@@ -1030,12 +1063,14 @@
           setStatus(detail.text, 'think', {
             duration: typeof detail.duration === 'number' ? detail.duration : undefined,
             persist: detail.persist !== false,
+            onLoad: typeof detail.onLoad === 'string' ? detail.onLoad : undefined,
           });
           break;
         case 'status':
           setStatus(detail.text, 'status', {
             duration: typeof detail.duration === 'number' ? detail.duration : undefined,
             persist: detail.persist !== false,
+            onLoad: typeof detail.onLoad === 'string' ? detail.onLoad : undefined,
           });
           break;
         case 'clearStatus':
