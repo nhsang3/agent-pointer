@@ -141,8 +141,8 @@ await context.addInitScript({ path: './dist/init-script.js' });
 ```js
 // 특정 영역을 읽고 있음을 표시 (하이라이트 박스 + 포인터 이동 + 라벨)
 window.__agentPointer?.read('main article', '본문 읽는 중', {
-  duration: 3200, // ms (0이면 clear() 전까지 유지)
-  scroll: false,  // true면 해당 요소로 부드럽게 스크롤
+  duration: 3200,  // ms (0이면 clear() 전까지 유지)
+  scroll: 'auto',  // 'auto' (화면 밖일 때만 부드럽게 스크롤) | true (항상) | false (안 함)
 });
 
 // 요소 강조 (선택적 라벨)

@@ -145,6 +145,7 @@
       spotlightTimer: null,
       idleTimer: null,
       spotlightTarget: null,
+      spotlightFollowPointer: false,
       persistentStatus: null, // { text, mode: 'think' | 'status' }
     };
 
@@ -704,12 +705,35 @@
       return rect;
     }
 
+    function isElementOffscreen(rect) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 24;
+      if (rect.bottom <= margin || rect.top >= vh - margin || rect.right <= margin || rect.left >= vw - margin) {
+        return true;
+      }
+      if (rect.top < 0) return true;
+      if (rect.height <= vh - margin * 2 && rect.bottom > vh) return true;
+      return false;
+    }
+
+    function getSpotlightPointerCoords(rect) {
+      const cx = Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width * 0.5));
+      const cy = Math.min(window.innerHeight - 16, Math.max(16, rect.top + Math.min(rect.height * 0.5, 40)));
+      return { cx, cy };
+    }
+
     function highlightElement(target, label = '', opts = {}) {
       if (!ensureMounted() || !state.enabled) return false;
       const el = resolveElement(target);
       if (!el) return false;
 
-      if (opts.scroll) {
+      const initialRect = el.getBoundingClientRect();
+      if (initialRect.width === 0 && initialRect.height === 0) return false;
+
+      const scrollMode = opts.scroll === undefined ? 'auto' : opts.scroll;
+      const shouldScroll = scrollMode === true || (scrollMode === 'auto' && isElementOffscreen(initialRect));
+      if (shouldScroll) {
         try {
           el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
         } catch (_) {}
@@ -719,12 +743,12 @@
       if (!rect) return false;
 
       state.spotlightTarget = el;
+      state.spotlightFollowPointer = opts.movePointer !== false;
       spotlightTagEl.textContent = label || '';
       spotlightEl.classList.add('ap-show');
 
-      if (opts.movePointer !== false) {
-        const cx = Math.min(window.innerWidth - 16, Math.max(16, rect.left + rect.width * 0.5));
-        const cy = Math.min(window.innerHeight - 16, Math.max(16, rect.top + Math.min(rect.height * 0.5, 40)));
+      if (state.spotlightFollowPointer) {
+        const { cx, cy } = getSpotlightPointerCoords(rect);
         movePointer(cx, cy, { smooth: true, label: label || undefined, labelDuration: opts.duration ?? 2500 });
       }
 
@@ -740,6 +764,7 @@
 
     function clearSpotlight() {
       state.spotlightTarget = null;
+      state.spotlightFollowPointer = false;
       if (state.spotlightTimer) {
         clearTimeout(state.spotlightTimer);
         state.spotlightTimer = null;
@@ -787,16 +812,19 @@
 
     // --- Event Listeners (capture phase so page handlers cannot block them) ---
     window.addEventListener('mousemove', (e) => {
+      state.spotlightFollowPointer = false;
       movePointer(e.clientX, e.clientY);
     }, true);
 
     window.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse' || !e.pointerType) {
+        state.spotlightFollowPointer = false;
         movePointer(e.clientX, e.clientY);
       }
     }, true);
 
     window.addEventListener('mousedown', (e) => {
+      state.spotlightFollowPointer = false;
       state.pressed = true;
       movePointer(e.clientX, e.clientY, { smooth: true });
       if (pointerEl) pointerEl.classList.add('ap-pressed');
@@ -826,7 +854,11 @@
 
     window.addEventListener('scroll', () => {
       if (state.spotlightTarget) {
-        updateSpotlightRect(state.spotlightTarget);
+        const rect = updateSpotlightRect(state.spotlightTarget);
+        if (rect && state.spotlightFollowPointer) {
+          const { cx, cy } = getSpotlightPointerCoords(rect);
+          movePointer(cx, cy, { smooth: false });
+        }
       }
     }, true);
 
@@ -845,14 +877,14 @@
         case 'read':
           highlightElement(detail.selector, detail.label || getLabel('reading'), {
             duration: detail.duration ?? 3200,
-            scroll: Boolean(detail.scroll),
+            scroll: detail.scroll,
             movePointer: detail.movePointer !== false,
           });
           break;
         case 'highlight':
           highlightElement(detail.selector, detail.label || '', {
             duration: detail.duration ?? 3200,
-            scroll: Boolean(detail.scroll),
+            scroll: detail.scroll,
             movePointer: detail.movePointer !== false,
           });
           break;

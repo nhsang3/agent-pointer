@@ -141,8 +141,8 @@ All installation targets (**Chrome Extension**, **Agent Skill**, and **`--init-s
 ```js
 // Highlight an area the agent is reading (spotlight box + pointer glide + label)
 window.__agentPointer?.read('main article', 'Reading article', {
-  duration: 3200, // ms (0 = keep until clear() is called)
-  scroll: false,  // true = smoothly scroll target into view
+  duration: 3200,  // ms (0 = keep until clear() is called)
+  scroll: 'auto',  // 'auto' (scroll if offscreen) | true (always) | false (never)
 });
 
 // Highlight an element with an optional label
