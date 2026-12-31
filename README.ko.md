@@ -22,11 +22,11 @@
 
 | 방식 | 설치 간편도 | 지원 환경 | 장점 | 제한 사항 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Agent Skill (`SKILL.md`)** | **가장 간편** (명령 1줄) | 스킬 지원 AI 에이전트 + Playwright MCP | 브라우저·서버 설정 불필요, **`read()`/`think()`/`status()` 규칙 내장** (`GEMINI.md`·`AGENTS.md` 수정 불필요) | 자동 주입 시 `browser_run_code_unsafe` 필요, 동일 도메인만 상태 유지(`sessionStorage`), 팝업 UI 없음 |
+| **1. Agent Skill (`SKILL.md`)** | **가장 간편** (명령 1줄) | 스킬 지원 AI 에이전트 + Playwright MCP | 브라우저·서버 설정 불필요, **`read()`/`think()`/`status()` 규칙 내장** | 자동 주입 시 `browser_run_code_unsafe` 필요, 동일 도메인만 상태 유지(`sessionStorage`), 팝업 UI 없음 |
 | **2. Chrome Extension** | 브라우저 설정 | 대부분의 Chromium 환경 (Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP 등) | **모든 기능 지원**: 다른 도메인 이동 시에도 좌표·말풍선 유지(`chrome.storage.session`), ON/OFF·색상 팝업 UI, `unsafe` 권한 불필요 | 크롬에 확장 프로그램 로드 또는 Chromium 실행 플래그 설정 필요 |
 
 > **추천 조합**
-> - **가장 빠르게 시작하기**: **Agent Skill만 단독 설치 (방법 1)** — 브라우저·서버 설정도, `GEMINI.md`/`AGENTS.md` 프롬프트 수정도 필요 없습니다.
+> - **가장 빠르게 시작하기**: **Agent Skill만 단독 설치 (방법 1)** — 브라우저·서버 설정 없이 바로 시작할 수 있습니다.
 > - **가장 완벽한 경험 (추천)**: **Agent Skill (방법 1) + Chrome Extension (방법 2) 함께 설치** — 크롬 확장이 모든 환경에서 크로스 오리진 상태 유지·팝업 UI를 담당하고(`browser_run_code_unsafe`가 꺼진 환경 포함), 스킬은 중복 주입을 자동으로 건너뛰며 기본 `browser_evaluate`로 `read()`/`think()`/`status()` 가이드만 수행합니다.
 
 ---

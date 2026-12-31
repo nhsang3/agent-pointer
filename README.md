@@ -22,11 +22,11 @@ A lightweight, zero-dependency visual overlay that renders a **mouse pointer, cl
 
 | Method | Setup | Supported Environments | Highlights | Limitations |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Agent Skill (`SKILL.md`)** | **Simplest** (1 command) | Skill-compatible AI agents + Playwright MCP | Zero browser/server config; **includes `read()`/`think()`/`status()` rules** (no `GEMINI.md`/`AGENTS.md` edit needed) | Auto-injection requires `browser_run_code_unsafe`; same-origin state only (`sessionStorage`); no popup UI |
+| **1. Agent Skill (`SKILL.md`)** | **Simplest** (1 command) | Skill-compatible AI agents + Playwright MCP | Zero browser/server config; **includes `read()`/`think()`/`status()` rules** | Auto-injection requires `browser_run_code_unsafe`; same-origin state only (`sessionStorage`); no popup UI |
 | **2. Chrome Extension** | Browser setup | Almost all Chromium tools (Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP) | **All features**: cross-origin cursor & bubble persistence (`chrome.storage.session`), ON/OFF & color popup UI, no `unsafe` tool needed | Requires loading the unpacked extension in Chrome or passing Chromium CLI flags |
 
 > **Recommended setups**
-> - **Fastest start**: Install **Agent Skill only (Option 1)** — no browser/server config and no `GEMINI.md`/`AGENTS.md` prompt edits required.
+> - **Fastest start**: Install **Agent Skill only (Option 1)** — zero browser/server config required.
 > - **Best overall experience (Recommended)**: Install **Agent Skill (Option 1) + Chrome Extension (Option 2)** together — the extension handles full-featured tracking across every environment (including cross-origin persistence, popup UI, and environments where `browser_run_code_unsafe` is disabled), while the skill skips duplicate injection and automatically provides `read()`/`think()`/`status()` guidance via standard `browser_evaluate`.
 
 ---
