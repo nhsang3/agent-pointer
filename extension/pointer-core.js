@@ -143,6 +143,7 @@
       labelTimer: null,
       statusTimer: null,
       spotlightTimer: null,
+      spotlightInstantTimer: null,
       idleTimer: null,
       scrollRafId: null,
       spotlightTarget: null,
@@ -389,6 +390,10 @@
 
         .ap-spotlight.ap-show {
           opacity: 1;
+        }
+
+        .ap-spotlight.ap-spotlight-instant {
+          transition: opacity 180ms ease;
         }
 
         .ap-spotlight-tag {
@@ -724,11 +729,33 @@
       return { cx, cy };
     }
 
+    function setSpotlightInstant(instant, autoReleaseMs = 0) {
+      if (state.spotlightInstantTimer) {
+        clearTimeout(state.spotlightInstantTimer);
+        state.spotlightInstantTimer = null;
+      }
+      if (!spotlightEl) return;
+      if (instant) {
+        spotlightEl.classList.add('ap-spotlight-instant');
+        if (autoReleaseMs > 0) {
+          state.spotlightInstantTimer = setTimeout(() => {
+            state.spotlightInstantTimer = null;
+            if (spotlightEl && state.scrollRafId === null) {
+              spotlightEl.classList.remove('ap-spotlight-instant');
+            }
+          }, autoReleaseMs);
+        }
+      } else {
+        spotlightEl.classList.remove('ap-spotlight-instant');
+      }
+    }
+
     function cancelSmoothScroll() {
       if (state.scrollRafId !== null) {
         cancelAnimationFrame(state.scrollRafId);
         state.scrollRafId = null;
       }
+      setSpotlightInstant(false);
     }
 
     function findScrollContainer(el) {
@@ -752,17 +779,24 @@
       let startTop;
       let targetTop;
       let maxTop;
+      const TOP_MARGIN = 48;
 
       if (container) {
         const cRect = container.getBoundingClientRect();
         startTop = container.scrollTop;
         maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
-        targetTop = startTop + (rect.top - cRect.top) - (container.clientHeight - rect.height) / 2;
+        const offset = rect.height > container.clientHeight - TOP_MARGIN
+          ? TOP_MARGIN
+          : (container.clientHeight - rect.height) / 2;
+        targetTop = startTop + (rect.top - cRect.top) - offset;
       } else {
         startTop = window.scrollY || document.documentElement.scrollTop || 0;
         const docHeight = Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0);
         maxTop = Math.max(0, docHeight - window.innerHeight);
-        targetTop = startTop + rect.top - (window.innerHeight - rect.height) / 2;
+        const offset = rect.height > window.innerHeight - TOP_MARGIN
+          ? TOP_MARGIN
+          : (window.innerHeight - rect.height) / 2;
+        targetTop = startTop + rect.top - offset;
       }
 
       targetTop = Math.max(0, Math.min(maxTop, targetTop));
@@ -783,6 +817,7 @@
         return;
       }
 
+      setSpotlightInstant(true);
       const startTs = performance.now();
       const step = (now) => {
         const t = Math.min(1, (now - startTs) / ms);
@@ -801,6 +836,7 @@
           state.scrollRafId = requestAnimationFrame(step);
         } else {
           state.scrollRafId = null;
+          setSpotlightInstant(false);
         }
       };
       state.scrollRafId = requestAnimationFrame(step);
@@ -940,6 +976,7 @@
 
     window.addEventListener('scroll', () => {
       if (state.spotlightTarget) {
+        setSpotlightInstant(true, state.scrollRafId === null ? 120 : 0);
         const rect = updateSpotlightRect(state.spotlightTarget);
         if (rect && state.spotlightFollowPointer) {
           const { cx, cy } = getSpotlightPointerCoords(rect);
