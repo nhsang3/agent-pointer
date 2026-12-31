@@ -200,7 +200,7 @@
           will-change: transform, opacity;
           opacity: 0;
           transform: translate3d(-100px, -100px, 0);
-          transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+          transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
         }
 
         .ap-pointer.ap-visible {
@@ -344,15 +344,15 @@
           position: fixed;
           top: 0;
           left: 0;
-          width: 14px;
-          height: 14px;
-          margin-left: -7px;
-          margin-top: -7px;
+          width: 16px;
+          height: 16px;
+          margin-left: -8px;
+          margin-top: -8px;
           border-radius: 50%;
           border: 2.5px solid var(--ap-accent);
           background: var(--ap-accent-soft);
           pointer-events: none;
-          animation: ap-ripple-anim 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: ap-ripple-anim 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
         @keyframes ap-ripple-anim {
@@ -361,7 +361,7 @@
             opacity: 0.95;
           }
           100% {
-            transform: scale(3.4);
+            transform: scale(3.6);
             opacity: 0;
           }
         }
@@ -643,7 +643,7 @@
       ripple.style.left = `${x}px`;
       ripple.style.top = `${y}px`;
       rippleLayerEl.appendChild(ripple);
-      setTimeout(() => ripple.remove(), 520);
+      setTimeout(() => ripple.remove(), 700);
     }
 
     function movePointer(x, y, opts = {}) {
