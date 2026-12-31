@@ -120,8 +120,10 @@ await context.addInitScript({ path: './dist/init-script.js' });
 스킬을 쓰지 않는 경우 아래 규칙을 시스템 프롬프트에 추가해 활용할 수 있습니다.
 
 ```markdown
-## 시각 포인터 피드백 (agent-pointer)
-- 브라우저 화면에서 요소를 클릭하기 전에는 대상 요소를 화면 중앙으로 부드럽게 스크롤(`scrollIntoView({ behavior: 'smooth', block: 'center' })`)하고 약 0.3~0.5초 대기한 뒤 클릭해 사람이 포인터 이동을 인지할 수 있게 한다.
+## 시각 포인터 피드백 및 안전 클릭 (agent-pointer)
+- 목록→상세 이동 시 URL로 직접 이동하지 않고 화면의 링크를 클릭해 사람이 탐색 흐름을 따라갈 수 있게 한다.
+- 브라우저 화면에서 요소를 클릭하기 전에는 `browser_run_code_unsafe` 1회 호출로 대상 요소를 화면 중앙으로 부드럽게 스크롤(`scrollIntoView({ behavior: 'smooth', block: 'center' })`) → `600~800ms` 대기 → `isVisible()` 확인(요소가 사라지거나 가려지면 임의 클릭 없이 즉시 실패 사유·현재 상태 반환) → Playwright `locator.click({ timeout: 5000 })`을 실행한다.
+- DOM `el.click()`은 마우스 좌표와 클릭 파동이 발생하지 않으므로 금지하며, 반드시 Playwright `locator.click()`(또는 `browser_run_code_unsafe` 미지원 환경에서는 `browser_click`)을 사용한다.
 - 본문·가격표·요약 영역 등 특정 구역을 읽거나 확인할 때는 필요 시 아래 호출로 읽는 위치를 표시한다:
   `window.__agentPointer?.read('<css-selector>', '읽는 중')`
 - 현재 진행 중인 작업이나 다음 행동을 고민하는 동안에는 포인터 옆에 상태를 표시한다:
@@ -165,6 +167,10 @@ window.__agentPointer?.clear();
 window.__agentPointer?.setEnabled(false);
 window.__agentPointer?.setColor('#10b981');
 window.__agentPointer?.setOptions({ locale: 'auto', autoHideMs: 5000, statusTimeoutMs: 30000 });
+
+// 읽기 전용 런타임 메타데이터
+window.__agentPointer?.version; // 예: '0.1.2'
+window.__agentPointer?.source;  // 'extension' | 'init-script'
 ```
 
 ---

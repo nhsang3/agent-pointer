@@ -66,7 +66,7 @@
     },
   };
 
-  const api = window.__createAgentPointer({}, extensionStorage);
+  const api = window.__createAgentPointer({ source: 'extension' }, extensionStorage);
   if (!api) return;
 
   // Load saved user settings

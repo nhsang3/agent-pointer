@@ -10,7 +10,27 @@ const version = pkg.version;
 const versionTag = `v${version}`;
 
 const corePath = path.join(rootDir, 'src', 'pointer-core.js');
-const coreSource = fs.readFileSync(corePath, 'utf8');
+const originalCoreSource = fs.readFileSync(corePath, 'utf8');
+const coreSource = originalCoreSource.replace(
+  /const VERSION = '[^']+';/,
+  `const VERSION = '${version}';`
+);
+if (coreSource !== originalCoreSource) {
+  fs.writeFileSync(corePath, coreSource, 'utf8');
+}
+
+// Sync version in extension/page-api.js
+const pageApiPath = path.join(rootDir, 'extension', 'page-api.js');
+if (fs.existsSync(pageApiPath)) {
+  const originalPageApi = fs.readFileSync(pageApiPath, 'utf8');
+  const updatedPageApi = originalPageApi.replace(
+    /const VERSION = '[^']+';/,
+    `const VERSION = '${version}';`
+  );
+  if (updatedPageApi !== originalPageApi) {
+    fs.writeFileSync(pageApiPath, updatedPageApi, 'utf8');
+  }
+}
 
 // 1. Copy core into extension/ so extension/ is directly loadable without a bundler
 const extCorePath = path.join(rootDir, 'extension', 'pointer-core.js');
@@ -26,7 +46,7 @@ ${coreSource}
 (function () {
   'use strict';
   if (typeof window.__createAgentPointer === 'function' && !window.__agentPointer) {
-    const api = window.__createAgentPointer();
+    const api = window.__createAgentPointer({ source: 'init-script' });
     if (api) {
       window.__agentPointer = api;
     }
@@ -49,6 +69,7 @@ if (fs.existsSync(skillMdPath)) {
   const originalSkillMd = fs.readFileSync(skillMdPath, 'utf8');
   const updatedSkillMd = originalSkillMd
     .replace(/^version:\s*[^\n]+/m, `version: ${version}`)
+    .replace(/const SKILL_VERSION = '[^']+';/g, `const SKILL_VERSION = '${version}';`)
     .replace(/const SKILL_TAG = 'v[^']+';/g, `const SKILL_TAG = '${versionTag}';`)
     .replace(/version \(`v\d+\.\d+\.\d+[^`]*`\)/g, `version (\`${versionTag}\`)`);
   if (updatedSkillMd !== originalSkillMd) {

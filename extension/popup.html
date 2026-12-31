@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <title>Agent Pointer</title>
@@ -19,7 +19,7 @@
     </header>
 
     <section class="section">
-      <div class="label">포인터 색상</div>
+      <div class="label" data-i18n="pointerColor">Pointer Color</div>
       <div class="swatches" id="swatches">
         <button class="swatch" data-color="#6366f1" style="background:#6366f1" title="Indigo"></button>
         <button class="swatch" data-color="#0ea5e9" style="background:#0ea5e9" title="Sky"></button>
@@ -31,16 +31,20 @@
 
     <section class="section options">
       <label class="option-row">
-        <span>클릭 파동 효과 (Ripple)</span>
+        <span data-i18n="showRipple">Click ripple effect</span>
         <input type="checkbox" id="showRipple" checked />
       </label>
       <label class="option-row">
-        <span>입력 포커스 추적</span>
+        <span data-i18n="showFocus">Input focus tracking</span>
         <input type="checkbox" id="showFocus" checked />
       </label>
       <label class="option-row">
-        <span>상태 라벨 표시</span>
+        <span data-i18n="showLabel">Status label</span>
         <input type="checkbox" id="showLabel" checked />
+      </label>
+      <label class="option-row">
+        <span data-i18n="autoHide">Auto-hide when idle</span>
+        <input type="checkbox" id="autoHide" checked />
       </label>
     </section>
   </div>

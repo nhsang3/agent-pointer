@@ -6,6 +6,7 @@
 (function (globalScope) {
   'use strict';
 
+  const VERSION = '0.1.2';
   const HOST_ID = '__agent-pointer-host__';
   const EVENT_NAME = 'agent-pointer';
   const STORAGE_KEY = '__agent_pointer_pos__';
@@ -130,6 +131,10 @@
     if (document.getElementById(HOST_ID)) {
       return null;
     }
+
+    const source = typeof initialOptions.source === 'string' && initialOptions.source
+      ? initialOptions.source
+      : 'init-script';
 
     const state = {
       ...DEFAULT_OPTIONS,
@@ -922,6 +927,9 @@
       }
       if (typeof next.autoHideMs === 'number') {
         state.autoHideMs = next.autoHideMs;
+        if (state.autoHideMs === 0 && state.visible && state.enabled && pointerEl) {
+          pointerEl.classList.add('ap-visible');
+        }
         scheduleAutoHide();
       }
       if (typeof next.statusTimeoutMs === 'number') {
@@ -1056,7 +1064,7 @@
       ensureMounted();
     }, { once: true });
 
-    return {
+    const api = {
       moveTo(x, y, label) {
         movePointer(x, y, { smooth: true, label });
       },
@@ -1090,6 +1098,23 @@
         setOptions({ color });
       },
     };
+
+    Object.defineProperties(api, {
+      version: {
+        value: VERSION,
+        enumerable: true,
+        writable: false,
+        configurable: false,
+      },
+      source: {
+        value: source,
+        enumerable: true,
+        writable: false,
+        configurable: false,
+      },
+    });
+
+    return api;
   }
 
   globalScope.__createAgentPointer = createAgentPointer;
