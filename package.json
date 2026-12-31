@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs && node --check src/pointer-core.js && node --check dist/init-script.js && node --check extension/content.js && node --check extension/page-api.js && node --check extension/popup.js"
+    "check": "node scripts/build.mjs && node --check src/pointer-core.js && node --check dist/init-script.js && node --check skills/agent-pointer/assets/init-script.js && node --check extension/content.js && node --check extension/page-api.js && node --check extension/popup.js"
   },
   "keywords": [
     "playwright",

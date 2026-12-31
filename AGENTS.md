@@ -14,6 +14,7 @@
 - **Do NOT edit generated files directly**:
   - `extension/pointer-core.js` — copied from `src/pointer-core.js` by `scripts/build.mjs`
   - `dist/init-script.js` — bundled from `src/pointer-core.js` by `scripts/build.mjs`
+  - `skills/agent-pointer/assets/init-script.js` — copied from `dist/init-script.js` by `scripts/build.mjs`
 - Extension-specific glue lives in `extension/` (`manifest.json`, `background.js`, `content.js`, `page-api.js`, `popup.html`, `popup.css`, `popup.js`).
 
 ## Build & Verification

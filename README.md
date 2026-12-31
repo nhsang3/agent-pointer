@@ -2,30 +2,50 @@
 
 **English** | [한국어](README.ko.md)
 
-A lightweight visual overlay that renders a **mouse pointer, click ripples, focus indicator, and reading-area spotlight** while browser AI agents (Playwright MCP, Selkies, Puppeteer, Selenium, Chrome DevTools MCP) operate a live browser.
+A lightweight, zero-dependency visual overlay that renders a **mouse pointer, click ripples, focus indicator, reading-area spotlight, and thinking/status bubble** while browser AI agents operate a live browser.
 
 ![Agent Pointer Demo](assets/demo.gif)
-
-Built from a single zero-dependency core (`src/pointer-core.js`) with two ready-to-use targets:
-- **Chrome Extension (`extension/`)** — Works across all Chromium-based automation tools, persists pointer coordinates across different origins (`chrome.storage.session`), and includes a popup UI for ON/OFF and styling.
-- **Playwright `--init-script` (`dist/init-script.js`)** — Single-file drop-in for `@playwright/mcp --init-script=...` or `context.addInitScript()`.
 
 ---
 
 ## Features
 
-- **Zero-Prompt Automatic Tracking**: Listens to `mousemove`, `mousedown`, `mouseup`, and `click` events dispatched by Playwright/CDP so the virtual pointer moves smoothly without any changes to your agent.
-- **Click Ripple & Press State**: Animated ripple rings expand from the exact click coordinate with auto-localized action badges (`Click` / `Right click` or `클릭` / `우클릭` based on browser language).
-- **Input Focus Tracking**: Automatically glides to focused `input`, `textarea`, `select`, or `contenteditable` elements.
-- **Reading-Area Spotlight API**: Call `window.__agentPointer?.read(selector, 'Reading...')` to highlight the section the agent is currently inspecting.
-- **Persistent Thinking / Status Bubble**: Call `window.__agentPointer?.think('Comparing prices...')` or `status('Checking cart')` to keep an animated thought/task pill next to the pointer even while the agent is reasoning between actions (persists across navigations, auto-flips near viewport edges, includes a 30s safety timeout, and fades out cleanly after 5s of idle time).
-- **Shadow DOM Isolation**: Mounted in an open ShadowRoot so page styles never break the overlay and overlay styles never leak into the page.
+- **Zero-Prompt Automatic Tracking**: Smoothly tracks `mousemove`, `mousedown`, `mouseup`, and `click` events dispatched by Playwright/CDP without changing your agent.
+- **Click Ripple & Focus Indicator**: Expanding click ripples with auto-localized badges (`Click` / `Right click` / `Typing` or Korean equivalents) and automatic focus tracking for editable inputs.
+- **Reading-Area Spotlight (`read`)**: Highlight the exact section the agent is inspecting with `window.__agentPointer?.read(selector, 'Reading...')`.
+- **Thinking & Status Bubble (`think` / `status`)**: Show what the agent is reasoning about next to the pointer (persists across navigations, auto-flips near viewport edges, 30s safety timeout, 5s idle fade-out).
+- **Shadow DOM Isolation**: Mounted in an open ShadowRoot so host page CSS never breaks the overlay and overlay styles never leak into the page.
 
 ---
 
 ## Quick Start
 
-### Option 1. Chrome Extension (Universal · Recommended)
+`agent-pointer` has two complementary pieces—**Agent Skill** (LLM side) and **Chrome Extension** (browser side). Each works standalone, **but installing both together is recommended** for the complete experience.
+
+| Setup | What You Get | Notes |
+| :--- | :--- | :--- |
+| **Agent Skill + Chrome Extension** *(Recommended)* | **All features**: cursor, click ripples, focus, cross-origin persistence, popup UI, plus `read()` / `think()` / `status()` | Works even when `browser_run_code_unsafe` is disabled (skill skips injection and uses standard `browser_evaluate`) |
+| **Agent Skill only** | Fastest 1-command start with zero browser/server config + `read()` / `think()` / `status()` | Auto-injection requires `browser_run_code_unsafe`; same-origin state only (`sessionStorage`); no popup UI |
+| **Chrome Extension only** | Zero-prompt automatic tracking (cursor, click ripples, focus), cross-origin persistence, popup UI across all Chromium tools | No automatic `read()` / `think()` / `status()` calls unless invoked manually |
+
+---
+
+### 1. Install the Agent Skill (LLM Side)
+
+Install the skill in your AI agent (Antigravity, Claude Code, Codex, Cursor, etc.):
+
+```bash
+npx skills add nhsang3/agent-pointer
+```
+
+Or copy `skills/agent-pointer/` into your agent's skills directory.
+
+- **With Chrome Extension installed**: automatically skips injection and guides the agent to call `read()`, `think()`, `status()`, and `clearStatus()`.
+- **Standalone (no Chrome Extension)**: automatically injects `init-script.js` once per Playwright MCP context via `browser_run_code_unsafe` (`context.addInitScript()`), using either the bundled local asset or the immutable GitHub Release tag matching the installed skill version (with latest-release fallback).
+
+---
+
+### 2. Install the Chrome Extension (Browser Side)
 
 Works with Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP, or any Chromium browser.
 
@@ -43,7 +63,12 @@ chromium \
 
 ---
 
-### Option 2. `@playwright/mcp` `--init-script` (Simplest)
+### Advanced / Alternative Setups
+
+Most users only need **Step 1 + Step 2** (or either one standalone). Expand below for server-side `--init-script`, custom Playwright scripts, or manual system prompts.
+
+<details>
+<summary><strong><code>@playwright/mcp --init-script</code> (Server / Docker setup without Chrome Extension or <code>unsafe</code>)</strong></summary>
 
 Pass `dist/init-script.js` directly to `@playwright/mcp`:
 
@@ -72,9 +97,10 @@ services:
       - "--init-script=/config/agent-pointer.js"
 ```
 
----
+</details>
 
-### Option 3. Playwright Code
+<details>
+<summary><strong>Playwright Code (<code>context.addInitScript()</code>)</strong></summary>
 
 ```js
 import { chromium } from 'playwright';
@@ -84,12 +110,14 @@ const context = await browser.newContext();
 await context.addInitScript({ path: './dist/init-script.js' });
 ```
 
----
+</details>
 
-## Optional: Agent System Prompt
+<details>
+<summary><strong>Manual Agent System Prompt (only if you are NOT using the Agent Skill)</strong></summary>
 
-`agent-pointer` works out of the box for clicks, hovers, and typing without changing your agent's prompt.
-However, adding the short snippet below to your system prompt (`AGENTS.md`, `CLAUDE.md`, or global rules) makes actions much easier for a human observer to follow—and enables reading-area highlights.
+If you installed the **Agent Skill (Option 1)**, these rules are already included—you do **not** need to add them to `GEMINI.md`, `AGENTS.md`, or `CLAUDE.md`.
+
+If you prefer not to use the skill, add this snippet to your system prompt:
 
 ```markdown
 ## Visual Pointer Feedback (agent-pointer)
@@ -102,11 +130,13 @@ However, adding the short snippet below to your system prompt (`AGENTS.md`, `CLA
 - Always use optional chaining (`window.__agentPointer?.`) so scripts never fail when the overlay is disabled.
 ```
 
+</details>
+
 ---
 
 ## JavaScript API (`window.__agentPointer`)
 
-Both the **Chrome Extension** and **`--init-script`** expose the exact same `window.__agentPointer` API in the page's main world:
+All installation targets (**Chrome Extension**, **Agent Skill**, and **`--init-script`**) expose the exact same `window.__agentPointer` API in the page's main world:
 
 ```js
 // Highlight an area the agent is reading (spotlight box + pointer glide + label)
@@ -122,11 +152,11 @@ window.__agentPointer?.highlight('#price-summary', 'Checking price');
 window.__agentPointer?.moveTo(420, 300, 'Inspecting');
 window.__agentPointer?.click(420, 300, 'Click');
 
-// Show a persistent thinking/status pill next to the pointer (survives page navigation, 30s safety timeout by default)
-window.__agentPointer?.think('Comparing prices...');            // animated thinking dots
-window.__agentPointer?.status('Checking shipping options');     // pulsing status dot
-window.__agentPointer?.think('Long analysis...', { duration: 0 }); // keep until clearStatus()
-window.__agentPointer?.clearStatus();                           // hide persistent status immediately
+// Show a persistent thinking/status pill next to the pointer (30s safety timeout by default)
+window.__agentPointer?.think('Comparing prices...');                // animated thinking dots
+window.__agentPointer?.status('Checking shipping options');         // pulsing status dot
+window.__agentPointer?.think('Long analysis...', { duration: 0 });  // keep until clearStatus()
+window.__agentPointer?.clearStatus();                               // hide persistent status immediately
 
 // Clear the active spotlight box
 window.__agentPointer?.clear();
@@ -139,37 +169,47 @@ window.__agentPointer?.setOptions({ locale: 'en', autoHideMs: 5000, statusTimeou
 
 ---
 
-## Development & Build
+## Development & Project Structure
 
-Pure vanilla JavaScript with zero runtime dependencies.
+Pure vanilla JavaScript with zero runtime dependencies. Edit `src/pointer-core.js` and run `npm run check` to sync all generated targets.
 
 ```bash
-# Sync src/pointer-core.js -> extension/pointer-core.js & dist/init-script.js
+# Sync src/pointer-core.js -> extension/, dist/, and skills/agent-pointer/assets/
 npm run build
 
 # Build and run syntax checks across all JS files
 npm run check
 ```
 
-## Project Structure
+<details>
+<summary><strong>Project Structure</strong></summary>
 
 ```text
 agent-pointer/
 ├── src/
-│   └── pointer-core.js      # Shadow DOM overlay, animation, and event tracking core
-├── extension/               # Chrome Extension (Manifest V3) — loadable as-is
+│   └── pointer-core.js             # Shadow DOM overlay, animation, and event tracking core
+├── extension/                      # Chrome Extension (Manifest V3) — loadable as-is
 │   ├── manifest.json
-│   ├── background.js        # Enables chrome.storage.session for cross-origin persistence
-│   ├── pointer-core.js      # Copied from src/pointer-core.js during build
-│   ├── content.js           # ISOLATED world: syncs settings & mounts core
-│   ├── page-api.js          # MAIN world: exposes window.__agentPointer bridge
+│   ├── background.js               # Enables chrome.storage.session for cross-origin persistence
+│   ├── pointer-core.js             # Generated from src/pointer-core.js
+│   ├── content.js                  # ISOLATED world: syncs settings & mounts core
+│   ├── page-api.js                 # MAIN world: exposes window.__agentPointer bridge
 │   ├── popup.html / .css / .js
 │   └── icons/
+├── skills/
+│   └── agent-pointer/
+│       ├── SKILL.md                # Agent Skill (auto-inject + visual feedback rules)
+│       └── assets/
+│           └── init-script.js      # Generated from dist/init-script.js
 ├── dist/
-│   └── init-script.js       # Single-file bundle for @playwright/mcp --init-script
+│   └── init-script.js              # Single-file bundle for @playwright/mcp --init-script
+├── assets/
+│   └── demo.gif                    # Animated README demo
 └── scripts/
-    └── build.mjs            # Dual-target build script
+    └── build.mjs                   # Multi-target build & skill version sync script
 ```
+
+</details>
 
 ## License
 
