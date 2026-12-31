@@ -13,10 +13,10 @@ Built from a single zero-dependency core (`src/pointer-core.js`) with two ready-
 ## Features
 
 - **Zero-Prompt Automatic Tracking**: Listens to `mousemove`, `mousedown`, `mouseup`, and `click` events dispatched by Playwright/CDP so the virtual pointer moves smoothly without any changes to your agent.
-- **Click Ripple & Press State**: Animated ripple rings expand from the exact click coordinate with action badges (`클릭` / `우클릭`).
+- **Click Ripple & Press State**: Animated ripple rings expand from the exact click coordinate with auto-localized action badges (`Click` / `Right click` or `클릭` / `우클릭` based on browser language).
 - **Input Focus Tracking**: Automatically glides to focused `input`, `textarea`, `select`, or `contenteditable` elements.
 - **Reading-Area Spotlight API**: Call `window.__agentPointer?.read(selector, 'Reading...')` to highlight the section the agent is currently inspecting.
-- **Persistent Thinking / Status Bubble**: Call `window.__agentPointer?.think('Comparing prices...')` or `status('Checking cart')` to keep an animated thought/task pill next to the pointer even while the agent is reasoning between actions (persists across navigations and auto-flips near viewport edges).
+- **Persistent Thinking / Status Bubble**: Call `window.__agentPointer?.think('Comparing prices...')` or `status('Checking cart')` to keep an animated thought/task pill next to the pointer even while the agent is reasoning between actions (persists across navigations, auto-flips near viewport edges, includes a 30s safety timeout, and fades out cleanly after 5s of idle time).
 - **Shadow DOM Isolation**: Mounted in an open ShadowRoot so page styles never break the overlay and overlay styles never leak into the page.
 
 ---
@@ -95,7 +95,8 @@ However, adding the short snippet below to your system prompt (`AGENTS.md`, `CLA
 - When reading or inspecting a specific section (e.g., price summary, article body, table), optionally highlight it via:
   `window.__agentPointer?.read('<css-selector>', 'Reading...')`
 - Show what you are currently doing or thinking about next (especially before pausing to reason) via:
-  `window.__agentPointer?.think('Comparing prices...')` or `window.__agentPointer?.status('Checking delivery options')`, and clear when done with `window.__agentPointer?.clearStatus()`.
+  `window.__agentPointer?.think('Comparing prices...')` or `window.__agentPointer?.status('Checking delivery options')`.
+- Call `window.__agentPointer?.clearStatus()` as soon as browser work finishes so the bubble clears immediately (a 30s safety timeout also clears stale bubbles automatically).
 - Always use optional chaining (`window.__agentPointer?.`) so scripts never fail when the overlay is disabled.
 ```
 
@@ -119,18 +120,19 @@ window.__agentPointer?.highlight('#price-summary', 'Checking price');
 window.__agentPointer?.moveTo(420, 300, 'Inspecting');
 window.__agentPointer?.click(420, 300, 'Click');
 
-// Show a persistent thinking/status pill next to the pointer (survives page navigation)
-window.__agentPointer?.think('Comparing prices...');        // animated thinking dots
-window.__agentPointer?.status('Checking shipping options'); // pulsing status dot
-window.__agentPointer?.think('Analyzing...', { duration: 10000 }); // auto-clear after 10s
-window.__agentPointer?.clearStatus();                       // hide persistent status
+// Show a persistent thinking/status pill next to the pointer (survives page navigation, 30s safety timeout by default)
+window.__agentPointer?.think('Comparing prices...');            // animated thinking dots
+window.__agentPointer?.status('Checking shipping options');     // pulsing status dot
+window.__agentPointer?.think('Long analysis...', { duration: 0 }); // keep until clearStatus()
+window.__agentPointer?.clearStatus();                           // hide persistent status immediately
 
 // Clear the active spotlight box
 window.__agentPointer?.clear();
 
-// Toggle visibility or change accent color at runtime
+// Toggle visibility, accent color, locale ('auto' | 'en' | 'ko'), or timeouts at runtime
 window.__agentPointer?.setEnabled(false);
 window.__agentPointer?.setColor('#10b981');
+window.__agentPointer?.setOptions({ locale: 'en', autoHideMs: 5000, statusTimeoutMs: 30000 });
 ```
 
 ---

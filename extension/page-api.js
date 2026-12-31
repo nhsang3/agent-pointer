@@ -34,10 +34,10 @@
     moveTo(x, y, label) {
       emit({ action: 'moveTo', x, y, label });
     },
-    click(x, y, label = '클릭') {
+    click(x, y, label) {
       emit({ action: 'click', x, y, label });
     },
-    read(target, label = '읽는 중', opts = {}) {
+    read(target, label, opts = {}) {
       const selector = toSelector(target);
       if (!selector) return false;
       emit({ action: 'read', selector, label, ...opts });
