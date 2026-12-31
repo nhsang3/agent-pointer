@@ -26,7 +26,22 @@ Playwright MCP, Selkies, Puppeteer, Selenium 등 **브라우저 AI 에이전트�
 
 ## 빠른 시작
 
-### 방법 1. Chrome Extension (범용 · 추천)
+### 설치 방식 비교
+
+| 방식 | 설치 간편도 | 지원 환경 | 장점 | 제한 사항 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Chrome Extension** | 보통 (브라우저 설정) | 대부분의 Chromium 환경 (Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP 등) | **모든 기능 지원**: 다른 도메인 이동 시에도 좌표·말풍선 유지(`chrome.storage.session`), ON/OFF·색상 팝업 UI, 완전 제로 프롬프트 | 크롬에 확장 프로그램 로드 또는 Chromium 실행 플래그 설정 필요 |
+| **2. `@playwright/mcp` `--init-script`** | 쉬움 (옵션 1줄) | `@playwright/mcp` | 에이전트 개입 없이 모든 페이지 자동 주입 | MCP 서버 설정 접근 필요, 동일 도메인만 상태 유지(`sessionStorage`), 팝업 UI 없음 |
+| **3. Agent Skill (`SKILL.md`)** | **가장 간편** (명령 1줄) | 스킬 지원 AI 에이전트 + Playwright MCP (`browser_run_code_unsafe`) | 브라우저·서버 설정 불필요, **`read()`/`think()`/`status()` 규칙 내장** (`GEMINI.md`·`AGENTS.md` 수정 불필요) | 자동 주입 시 `browser_run_code_unsafe` 권한 필요, 동일 도메인만 상태 유지, 팝업 UI 없음 |
+| **4. Playwright 코드** | 쉬움 (코드 1줄) | 직접 작성한 Playwright 스크립트 | `context.addInitScript()`로 코드에서 직접 제어 | 커스텀 Playwright 코드용, 동일 도메인만 상태 유지, 팝업 UI 없음 |
+
+> **추천 조합**
+> - **가장 빠르게 시작하기**: **Agent Skill만 단독 설치 (방법 3)** — 브라우저·서버 설정도, `GEMINI.md`/`AGENTS.md` 프롬프트 복붙도 필요 없습니다.
+> - **가장 완벽한 경험 (추천)**: **Chrome Extension (방법 1) + Agent Skill (방법 3) 함께 설치** — 크롬 확장이 모든 환경에서 크로스 오리진 상태 유지·팝업 UI까지 완벽히 담당하고, 스킬은 중복 주입을 자동으로 건너뛰면서 `read()`/`think()`/`status()` 가이드만 제공해 `GEMINI.md` 등을 따로 손댈 필요가 없습니다.
+
+---
+
+### 방법 1. Chrome Extension (범용 · 전체 기능)
 
 Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP 등 어떤 Chromium 환경에서도 동작합니다.
 
@@ -44,7 +59,7 @@ chromium \
 
 ---
 
-### 방법 2. `@playwright/mcp` `--init-script` (가장 간단)
+### 방법 2. `@playwright/mcp` `--init-script` (MCP 서버 설정)
 
 `@playwright/mcp` 실행 인자에 `dist/init-script.js` 한 줄만 추가하면 됩니다.
 
@@ -105,8 +120,10 @@ await context.addInitScript({ path: './dist/init-script.js' });
 
 ## 선택 사항: 에이전트 시스템 프롬프트
 
+> **참고**: **Agent Skill (방법 3)**을 설치했다면 아래 규칙이 `SKILL.md`에 이미 포함되어 있으므로 `GEMINI.md`, `AGENTS.md`, `CLAUDE.md`에 별도로 추가할 필요가 없습니다.
+
 `agent-pointer`는 별도 프롬프트 없이도 클릭·호버·입력 동작을 자동으로 시각화합니다.
-다만 아래의 짧은 규칙을 에이전트 프롬프트(`AGENTS.md`, `CLAUDE.md`, Global Rules 등)에 추가하면 사람이 화면을 훨씬 편하게 따라갈 수 있고, **현재 읽고 있는 영역 하이라이트**까지 활용할 수 있습니다.
+스킬을 사용하지 않는 경우, 아래의 짧은 규칙을 에이전트 프롬프트(`GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, Global Rules 등)에 추가하면 사람이 화면을 훨씬 편하게 따라갈 수 있고 **현재 읽고 있는 영역 하이라이트**까지 활용할 수 있습니다.
 
 ```markdown
 ## 시각 포인터 피드백 (agent-pointer)

@@ -26,7 +26,22 @@ Built from a single zero-dependency core (`src/pointer-core.js`) with three read
 
 ## Quick Start
 
-### Option 1. Chrome Extension (Universal · Recommended)
+### Choosing an Installation Method
+
+| Method | Setup Effort | Supported Environments | Pros | Limitations |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Chrome Extension** | Medium (browser setup) | Almost all Chromium tools (Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP) | **All features**: cross-origin cursor & bubble persistence (`chrome.storage.session`), ON/OFF & color popup UI, zero-prompt | Requires loading the unpacked extension in Chrome or passing Chromium CLI flags |
+| **2. `@playwright/mcp` `--init-script`** | Easy (1 CLI flag) | `@playwright/mcp` | Zero-prompt, automatic on every page without agent involvement | Requires access to MCP server config; same-origin persistence only (`sessionStorage`); no popup UI |
+| **3. Agent Skill (`SKILL.md`)** | **Simplest** (1 CLI command) | Skill-compatible AI agents + Playwright MCP (`browser_run_code_unsafe`) | Zero browser/server config; **includes `read()`/`think()`/`status()` rules** (no `GEMINI.md`/`AGENTS.md` edit needed) | Requires `browser_run_code_unsafe` for auto-injection; same-origin persistence only; no popup UI |
+| **4. Playwright Code** | Easy (1 line in code) | Custom Playwright scripts | Direct programmatic control via `context.addInitScript()` | For custom Playwright codebases; same-origin persistence only; no popup UI |
+
+> **Recommended setups**
+> - **Fastest start**: Install **Agent Skill only (Option 3)** — no browser/server changes and no `GEMINI.md`/`AGENTS.md` prompt edits required.
+> - **Best overall experience**: Install **Chrome Extension (Option 1) + Agent Skill (Option 3)** together — the extension handles full-featured tracking across every environment (including cross-origin persistence and popup UI), while the skill automatically skips injection and provides `read()`/`think()`/`status()` guidance with zero manual prompt setup.
+
+---
+
+### Option 1. Chrome Extension (Universal · Full Features)
 
 Works with Playwright, Selkies, Puppeteer, Selenium, Chrome DevTools MCP, or any Chromium browser.
 
@@ -44,7 +59,7 @@ chromium \
 
 ---
 
-### Option 2. `@playwright/mcp` `--init-script` (Simplest)
+### Option 2. `@playwright/mcp` `--init-script` (MCP Server Config)
 
 Pass `dist/init-script.js` directly to `@playwright/mcp`:
 
@@ -105,8 +120,10 @@ await context.addInitScript({ path: './dist/init-script.js' });
 
 ## Optional: Agent System Prompt
 
+> **Note**: If you installed the **Agent Skill (Option 3)**, these instructions are already built into `SKILL.md`—you do **not** need to add them to `GEMINI.md`, `AGENTS.md`, or `CLAUDE.md`.
+
 `agent-pointer` works out of the box for clicks, hovers, and typing without changing your agent's prompt.
-However, adding the short snippet below to your system prompt (`AGENTS.md`, `CLAUDE.md`, or global rules) makes actions much easier for a human observer to follow—and enables reading-area highlights.
+However, if you are not using the Agent Skill, adding the short snippet below to your system prompt (`GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, or global rules) makes actions much easier for a human observer to follow—and enables reading-area highlights.
 
 ```markdown
 ## Visual Pointer Feedback (agent-pointer)
