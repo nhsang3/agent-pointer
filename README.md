@@ -4,6 +4,8 @@
 
 A lightweight visual overlay that renders a **mouse pointer, click ripples, focus indicator, and reading-area spotlight** while browser AI agents (Playwright MCP, Selkies, Puppeteer, Selenium, Chrome DevTools MCP) operate a live browser.
 
+![Agent Pointer Demo](assets/demo.gif)
+
 Built from a single zero-dependency core (`src/pointer-core.js`) with two ready-to-use targets:
 - **Chrome Extension (`extension/`)** — Works across all Chromium-based automation tools, persists pointer coordinates across different origins (`chrome.storage.session`), and includes a popup UI for ON/OFF and styling.
 - **Playwright `--init-script` (`dist/init-script.js`)** — Single-file drop-in for `@playwright/mcp --init-script=...` or `context.addInitScript()`.
